@@ -3,6 +3,9 @@ package modelo;
 import estructuras.Lista;
 import estructuras.TablaHash;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * héroe: guarda su energia, donde esta, cuantos cofres abrio,
  * su inventario y los efectos que tiene activos
@@ -12,8 +15,9 @@ public class Heroe {
     private int energia;
     private Ubicacion ubicacion;
     private int cofresAbiertos;
-    private final Lista<String> inventario = new Lista<>();
-    private final TablaHash<String, Boolean> efectosActivos = new TablaHash<>();
+    private final Map<String, Integer> inventario = new HashMap<>();
+    private final TablaHash<String, Integer> efectosActivos = new TablaHash<>();
+
 
     /**
      * @param energiaInicial debe ser mayor a 0
@@ -41,6 +45,14 @@ public class Heroe {
 
     public int getCofresAbiertos() {
         return cofresAbiertos;
+    }
+
+    /**
+     * Devuelve una copia no modificable del inventario.
+     * Permite consultarlo sin alterar directamente el estado del heroe.
+     */
+    public Map<String, Integer> getInventario() {
+        return Map.copyOf(inventario);
     }
 
     /** Resta energía. Nunca baja de 0. */
@@ -71,39 +83,77 @@ public class Heroe {
 
     // INVENTARIO --------------------------------------------------------
 
+    /**
+     * Agrega una unidad del objeto al inventario.
+     *
+     * Pre: el identificador no es null ni vacio.
+     * Post: la cantidad de ese objeto aumenta en uno.
+     */
     public void agregarObjeto(String idObjeto) {
         validarId(idObjeto);
-        inventario.agregar(idObjeto);
+        int cantidadActual = inventario.getOrDefault(idObjeto, 0);
+        inventario.put(idObjeto, cantidadActual + 1);
     }
 
-    /** Saca una unidad del objeto, retorna true si lo tenía */
+    /** Saca una unidad del objeto si existe
+
+     * Pre: el identificador no es null ni vacio.
+     * Post: si lo tenia, su cantidad disminuye en uno.
+     * Si era la ultima unidad, elimina la entrada del inventario.
+     *
+     * @return true si quito una unidad; false si no tenia el objeto
+     * */
     public boolean quitarObjeto(String idObjeto) {
-        return inventario.eliminarElemento(idObjeto);
-    }
+        validarId(idObjeto);
+        int cantidadActual = inventario.getOrDefault(idObjeto, 0);
 
+        if (cantidadActual == 0) {
+            return false;
+        }
+
+        if (cantidadActual == 1) {
+            inventario.remove(idObjeto);
+        } else {
+            inventario.put(idObjeto, cantidadActual - 1);
+        }
+
+        return true;
+    }
+    /**
+     * Indica si el heroe tiene al menos una unidad del objeto.
+     *
+     * Pre: el identificador no es null ni vacio.
+     */
     public boolean tieneObjeto(String idObjeto) {
-        return inventario.contiene(idObjeto);
+        validarId(idObjeto);
+        return inventario.containsKey(idObjeto);
     }
 
+    /**
+     * Devuelve la cantidad de unidades de un objeto.
+     *
+     * Pre: el identificador no es null ni vacio.
+     * @return cantidad disponible, o cero si no tiene el objeto
+     */
+    public int cantidadDe(String idObjeto) {
+        validarId(idObjeto);
+        return inventario.getOrDefault(idObjeto, 0);
+    }
     public int cantidadDeObjetos() {
-        return inventario.cantidad();
-    }
+        int total = 0;
 
-    /** objeto en el indice dado (base 0), sin sacarlo, sirve para listar el inventario */
-    public String objetoEn(int indice) {
-        return inventario.obtener(indice);
-    }
+        for (int cantidad : inventario.values()) {
+            total += cantidad;
+        }
 
-    /** saca y devuelve el objeto del indice dado (lo usa el Ladrón) */
-    public String quitarObjetoEn(int indice) {
-        return inventario.eliminar(indice);
+        return total;
     }
 
     // EFECTOS ACTIVOS -----------------------------------------------
 
-    public void activarEfecto(String idEfecto) {
+    public void activarEfecto(String idEfecto, int vencimiento) {
         validarId(idEfecto);
-        efectosActivos.insertar(idEfecto, true);
+        efectosActivos.insertar(idEfecto, vencimiento);
     }
 
     public void desactivarEfecto(String idEfecto) {
@@ -124,5 +174,27 @@ public class Heroe {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("El identificador no puede ser nulo ni vacio");
         }
+    }
+
+    public Integer vencimientoDe(String idEfecto){
+        validarId(idEfecto);
+        return efectosActivos.obtener(idEfecto);
+    }
+
+    public void finalizarEfectoSiVencio(String idEfecto, int pasoActual) {
+        validarId(idEfecto);
+        if (pasoActual < 0) {
+            throw new IllegalArgumentException("El paso no puede ser negativo");
+        }
+
+        Integer vencimiento = efectosActivos.obtener(idEfecto);
+        if (vencimiento != null && pasoActual >= vencimiento) {
+            efectosActivos.eliminar(idEfecto);
+        }
+    }
+
+    //Devuelve un listado de los efectos activos
+    public Lista<String> getListaEfectos(){
+        return efectosActivos.claves();
     }
 }

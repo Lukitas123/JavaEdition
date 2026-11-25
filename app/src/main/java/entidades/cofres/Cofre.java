@@ -56,5 +56,14 @@ public abstract class Cofre {
      * Aplica el efecto propio del cofre. La implementación vacía se aplica para los
      * cofres de puntos.
      */
-    public abstract void aplicarEfecto(Heroe heroe, Plano plano, Agenda agenda);
+    protected abstract void aplicarEfecto(Heroe heroe, Plano plano, Agenda agenda);
+
+    /** Nombre del tipo (devuelve el nombre de la clase) */
+    public String getTipo() {
+        return getClass().getSimpleName();
+    }
+    /**Utilizado en TrampaDeEnergia */
+    public int getDanio(){
+    return 0;
+    }
 }

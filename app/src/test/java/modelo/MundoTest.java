@@ -103,7 +103,7 @@ class MundoTest {
         assertSame(conexion, mundo.conexionEn(conexion.origen()));
         assertSame(conexion, mundo.conexionEn(conexion.destino()));
         assertNull(mundo.conexionEn(new Ubicacion(1, 1, new Posicion(3, 2))));
-        assertEquals(1, mundo.getConexiones().cantidad());
+        assertEquals(1, mundo.getConexiones().size());
     }
 
     @Test
@@ -129,7 +129,7 @@ class MundoTest {
     @Test
     void conexionEnMonstruoLanzaExcepcion() {
         cargarPlanos();
-        mundo.planoEn(1, 1).agregarMonstruo(new Errante(new Posicion(3, 3), new Random(1)));
+        mundo.planoEn(1, 1).agregarMonstruo(new Errante(new Posicion(3, 3), new Random(1),30));
         assertThrows(IllegalArgumentException.class, () -> mundo.agregarConexion(escalera(3, 3)));
     }
 

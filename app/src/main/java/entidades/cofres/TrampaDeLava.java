@@ -1,33 +1,40 @@
 package entidades.cofres;
 
-import estructuras.Lista;
+import java.util.List;
 import modelo.*;
+import modelo.eventos.FinLava;
 
 public class TrampaDeLava extends Cofre {
-    private static final int DURACION = 10;
+    private final int duracion;
 
-    public TrampaDeLava(Posicion posicion){
+    public TrampaDeLava(Posicion posicion, int duracion){
         super(posicion);
+        if (duracion <= 0) {
+            throw new IllegalArgumentException(
+                    "La duracion debe ser positiva");
+        }
+
+        this.duracion = duracion;
     }
 
     @Override
     protected void aplicarEfecto(Heroe heroe, Plano plano, Agenda agenda) {
-        Lista<Posicion> vecinos = plano.vecinosTransitables(getPosicion());
+        List<Posicion> vecinos = plano.vecinosTransitables(getPosicion());
 
-        if (vecinos.cantidad() == 0) {
+        if (vecinos.isEmpty()) {
             return;
         }
 
         int pasoActual = agenda.getPasoActual();
         int vencimiento = 0;
 
-        for (int i = 0; i < vecinos.cantidad(); i++) {
-            vencimiento = plano.activarLava(
-                    vecinos.obtener(i), pasoActual, DURACION);
+        for (int i = 0; i < vecinos.size(); i++) {
+            vencimiento = plano.getEfectos().activarLava(
+                    vecinos.get(i), pasoActual, duracion);
         }
 
         Ubicacion ubicacion = heroe.getUbicacion();
-        String dato = ubicacion.tablero() + "," + ubicacion.piso();
-        agenda.programar(vencimiento - pasoActual, TipoEvento.FIN_LAVA, dato);
+        agenda.programar(vencimiento - pasoActual,
+                new FinLava(ubicacion.tablero(), ubicacion.piso()));
     }
 }

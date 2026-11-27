@@ -2,6 +2,7 @@ package entidades.monstruos;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import modelo.eventos.DespertarDormilones;
 import org.junit.jupiter.api.Test;
 
 import modelo.Agenda;
@@ -11,7 +12,6 @@ import modelo.Heroe;
 import modelo.Plano;
 import modelo.Posicion;
 import modelo.Terreno;
-import modelo.TipoEvento;
 import modelo.Ubicacion;
 
 class DormilonTest {
@@ -22,7 +22,7 @@ class DormilonTest {
                 {Terreno.PISO, Terreno.PISO, Terreno.PISO,
                         Terreno.PISO, Terreno.PISO}
         }, inicio, null);
-        Dormilon dormilon = new Dormilon(inicio, new Costo(1, 3, 8));
+        Dormilon dormilon = new Dormilon(inicio, new Costo(1, 3, 8),30);
         Heroe heroe = new Heroe(100, new Ubicacion(1, 1, new Posicion(1, 5)));
         Agenda agenda = new Agenda();
 
@@ -40,8 +40,7 @@ class DormilonTest {
 
         agenda.avanzarPaso();
         EventoProgramado evento = agenda.sacarProximo();
-        assertEquals(TipoEvento.DESPERTAR_DORMILON, evento.tipo());
-        assertEquals("1,1", evento.dato());
+        assertEquals(new DespertarDormilones(1, 1), evento.evento());
 
         dormilon.despertarSiCorresponde(agenda.getPasoActual());
         assertTrue(dormilon.estaDespierto());
@@ -56,7 +55,7 @@ class DormilonTest {
         Plano plano = new Plano(
                 new Terreno[][] {{Terreno.PISO, Terreno.PISO}},
                 inicio, null);
-        Dormilon dormilon = new Dormilon(inicio, new Costo(1, 3, 8));
+        Dormilon dormilon = new Dormilon(inicio, new Costo(1, 3, 8),30);
         Heroe heroe = new Heroe(100, new Ubicacion(1, 1, new Posicion(1, 2)));
         Agenda agenda = new Agenda();
 
@@ -65,7 +64,7 @@ class DormilonTest {
         agenda.sacarProximo();
         dormilon.despertarSiCorresponde(agenda.getPasoActual());
 
-        plano.dormirMonstruos(agenda.getPasoActual(), 7);
+        plano.getEfectos().dormirMonstruos(agenda.getPasoActual(), 7);
         dormilon.actuar(plano, heroe, agenda);
 
         assertTrue(dormilon.estaDespierto());

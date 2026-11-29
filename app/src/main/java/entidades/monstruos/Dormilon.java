@@ -75,4 +75,10 @@ public class Dormilon extends Cazador{
             throw new IllegalArgumentException("Estado de dormilon invalido");
         }
     }
+
+    /** Indica si esta dormido o no*/
+    @Override
+    public boolean estaDormido() {
+        return !estaDespierto();
+    }
 }

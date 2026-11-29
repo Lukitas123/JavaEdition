@@ -13,6 +13,7 @@ import entidades.monstruos.Monstruo;
 import modelo.Heroe;
 import modelo.Plano;
 import modelo.Posicion;
+import modelo.EfectosPlano;
 
 
 /** Vista que muestra la partida en una ventana, usando JuegoVisual */
@@ -57,22 +58,31 @@ public class VistaGrafica implements Vista{
 
     /** Espera una tecla en la ventana y la traduce al caracter que usa el juego */
     @Override
-    public char leerTecla(){
-        if (juego == null){
+    public char leerTecla() {
+        if (juego == null) {
             throw new IllegalStateException("Primero hay que llamar a mostrarPartida");
         }
         Tecla tecla = juego.esperarTecla();
-        if (tecla == Tecla.ESCAPE || tecla == Tecla.CERRAR){
+        if (tecla == Tecla.ESCAPE || tecla == Tecla.CERRAR) {
             return 'q';
         }
-        if (tecla.esDireccion()){
-            if (tecla.deltaFila() < 0){
+        if (tecla == Tecla.ESPACIO) {
+            return 'e';
+        }
+        if (tecla == Tecla.ENTER) {
+            return 'u';
+        }
+        if (tecla == Tecla.RETROCESO) {
+            return 'g';
+        }
+        if (tecla.esDireccion()) {
+            if (tecla.deltaFila() < 0) {
                 return 'w';
             }
-            if (tecla.deltaFila() > 0){
+            if (tecla.deltaFila() > 0) {
                 return 's';
             }
-            if (tecla.deltaColumna() < 0){
+            if (tecla.deltaColumna() < 0) {
                 return 'a';
             }
             return 'd';
@@ -133,7 +143,7 @@ public class VistaGrafica implements Vista{
         return ventana;
     }
 
-    /** Busca NOMBRE.png en las carpetas posibles; devuelve null si no esta en ninguna. */
+    /** Busca NOMBRE.png. Devuelve null si no esta en ninguna. */
     private static Path buscarSprite(String nombre){
         for (String carpeta : CARPETAS_SPRITES){
             Path imagen = Path.of(carpeta, nombre + ".png");
@@ -142,6 +152,17 @@ public class VistaGrafica implements Vista{
             }
         }
         return null;
+    }
+
+    /** Busca NOMBRE_variante.png. Si no existe, directamente busca NOMBRE.png. Devuelve null si no hay ninguno */
+    private static Path buscarSpriteConVariante(String nombre, String variante){
+        if (variante != null) {
+            Path conVariante = buscarSprite(nombre + "_" + variante);
+            if (conVariante != null) {
+                return conVariante;
+            }
+        }
+        return buscarSprite(nombre);
     }
 
     /** Usa la imagen NOMBRE.png si existe, y si no, el color de respaldo. */
@@ -158,18 +179,22 @@ public class VistaGrafica implements Vista{
     private void dibujarEntidades(Plano plano, Heroe heroe){
         for (int i = 0; i < plano.getCofres().size(); i++){
             Cofre cofre = plano.getCofres().get(i);
-            agregarPersonaje("cofre-" + i, cofre.getTipo(), new Color(139, 69, 19), cofre.getPosicion());
+            agregarPersonaje("cofre-" + i, cofre.getTipo(), null ,new Color(139, 69, 19), cofre.getPosicion());
         }
         for (int i = 0; i < plano.getMonstruos().size(); i++){
             Monstruo monstruo = plano.getMonstruos().get(i);
-            agregarPersonaje("monstruo-" + i, monstruo.getTipo(), Color.MAGENTA, monstruo.getPosicion());
+            String variante = null;
+            if (monstruo.estaDormido()){
+                variante="dormido";
+            }
+            agregarPersonaje("monstruo-" + i, monstruo.getTipo(), variante, Color.MAGENTA, monstruo.getPosicion());
         }
-        agregarPersonaje("heroe", "Heroe", Color.ORANGE, heroe.getUbicacion().posicion());
+        agregarPersonaje("heroe", "Heroe", null, Color.ORANGE, heroe.getUbicacion().posicion());
     }
 
     /** Agrega un personaje con su sprite si existe, si no va como un circulo de color */
-    private void agregarPersonaje(String nombre, String sprite, Color porDefecto, Posicion posicion){
-        Path imagen = buscarSprite(sprite);
+    private void agregarPersonaje(String nombre, String sprite,String variante, Color porDefecto, Posicion posicion){
+        Path imagen = buscarSpriteConVariante(sprite,variante);
         if (imagen != null){
             juego.agregarPersonaje(nombre, imagen, posicion.fila(), posicion.columna());
         } else{

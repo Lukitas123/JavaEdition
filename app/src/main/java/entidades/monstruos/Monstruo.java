@@ -183,4 +183,9 @@ public abstract class Monstruo {
         // override dormilon
     }
 
+    /** Indica si el monstruo esta dormido */
+    public boolean estaDormido(){
+        return false;
+}
+
 }

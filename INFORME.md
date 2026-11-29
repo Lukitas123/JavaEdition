@@ -21,7 +21,7 @@ Se respetó en todo momento la regla central del enunciado: **el modelo no sabe 
 - Ninguna clase dentro de `modelo/`, `entidades/` ni `estructuras/` importa `javax.imageio.ImageIO`, `java.awt.image.BufferedImage`, `Swing` ni `com.google.gson.Gson`.
 - Las dos fronteras hacia el exterior están gobernadas por interfaces:
   1. `GeneradorDeLaberinto`: desacopla la creación del plano mediante un contrato de texto JSON (`String generar(String parametrosJson)`), permitiendo intercambiar nuestro `GeneradorJavaEdition` por el de cualquier otro grupo sin modificar el modelo.
-  2. `Vista`: abstrae la representación visual de un turno mediante `mostrarPartida(Plano plano, Heroe heroe, int numeroPaso)`, registrando la ultima tecla presionada con ``leerTecla`` implementada de forma obligatoria por `VistaBmp`.
+  2. `Vista`: abstrae la representación visual de la partida y la lectura de teclas mediante `mostrarPartida(Plano plano, Heroe heroe, int numeroPaso)`, `leerTecla()` y `cerrar()`. La implementa `VistaBmp` (obligatoria, escribe un BMP por paso) y `VistaGrafica` (opcional, abre una ventana con `JuegoVisual`, la librería de la cátedra). Cambiar de una a otra es cambiar una línea del programa principal.
 
 ### 1.2. Uso de Records para Objetos de Valor
 Todos los objetos inmutables que representan valores puros o transferencia de estado fueron modelados mediante `record` de Java:
@@ -109,13 +109,32 @@ classDiagram
         <<interface>>
         +mostrarPartida(Plano, Heroe, int)
         +leerTecla()
+        +cerrar()
     }
 
     class VistaBmp {
-        -int tamañoCelda
+        -int tamanioCelda
         -int energiaMaxima
         +mostrarPartida(Plano, Heroe, int)
+        +leerTecla()
     }
+
+    class VistaGrafica {
+        -int tamanioCelda
+        -int energiaMaxima
+        -JuegoVisual juego
+        +mostrarPartida(Plano, Heroe, int)
+        +leerTecla()
+        +cerrar()
+    }
+
+    class JuegoVisual {
+        <<librería de la cátedra>>
+    }
+
+    VistaBmp ..|> Vista
+    VistaGrafica ..|> Vista
+    VistaGrafica --> JuegoVisual
 
     Mazmorra *-- Mundo
     Mazmorra *-- Heroe
@@ -290,7 +309,7 @@ El BMP guarda cada píxel sin comprimir, de forma similar a como WAV guarda cada
 
 ### 8) Si hicieron la ventana gráfica: ¿qué tuvieron que cambiar en el modelo? Si la respuesta no es nada, ¿qué estaba mal acoplado?
 
-
+Sí, se implemento la ventana gráfica como una segunda implementación de la interfaz `Vista`: `VistaGrafica`, que usa `JuegoVisual` sacada de la librería de la cátedra. El modelo quedó igual porque ya estaba aislado. Ninguna clase del modelo importa `ImageIO`, Swing ni `JuegoVisual`, y lo único que el juego necesita de una vista está en la interfaz `Vista`. Alcanza con cambiar una línea del programa principal para elegir `VistaGrafica` en vez de `VistaBmp`.
 
 ---
 
@@ -344,6 +363,9 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
 - **Círculo Magenta:** Monstruo
 - **Círculo Amarillo:** Salida
 
+#### Ventana gráfica
+Si el programa se inicia con la ventana gráfica, el tablero se muestra en una ventana en vez de escribirse en archivos BMP. Las flechas del teclado y las teclas WASD mueven al héroe y la tecla Escape (o cerrar la ventana) termina la partida. Abajo se ve la energía y el número de paso. Las imágenes del juego están en la carpeta `sprites`: si falta alguna, esa pieza se dibuja con un color. 
+
 ---
 
 ## 5. Manual del Programador
@@ -367,6 +389,8 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
 2. **Registrar su fábrica en `CatalogosEntidades`:**
    - Agregar una línea `catalogo.registrar("NombreTipo", NuevoTipo::new);` en `CatalogosEntidades.monstruos(...)` o `CatalogosEntidades.cofres(...)`.
 3. **Crear su test unitario** en `app/src/test/java/entidades/`.
+
+4. **Ponerle imagen a un tipo nuevo:** copiar un PNG a `app/sprites/` con el nombre exacto de la clase (`NombreDeLaClase.png`). No hay que tocar código: `VistaGrafica` busca ese archivo y, si no lo encuentra, dibuja un círculo de color.
 
 ---
 
@@ -398,9 +422,10 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
      - **`LectorConfiguracion:`** Lee `configuracion.json` con Gson y devuelve un record `Configuracion` con la energía inicial, los costos de terreno, la semilla y los parámetros de cada dificultad.
      - **`PersistenciaRanking:`** Armé el ranking sobre el AVL construido. `EntradaDeRanking` es un record con nombre, puntaje, dificultad y fecha, y su `compareTo` ordena de mayor a menor puntaje y desempata por nombre, fecha y dificultad ya que el AVL descarta lo que compara como igual, y dos partidas distintas no pueden confundirse con una sola.`Ranking` guarda las entradas en el AVL y permite agregar una entrada, pedir el top 10 y pedir todas las entradas ordenadas. `PersistenciaRanking` lee y escribe `ranking.json` y arma un `Ranking` a partir del archivo; si el archivo no existe o está vacío, el resultado es un ranking vacío.
      - **``Guardado de partida:``** Cada elemento del juego se copia a un record `...Guardado` en `persistencia`, ya que el modelo no puede conocer JSON y porque Gson no sabe qué clase concreta crear al leer un `Monstruo` o un `Cofre`. Para cada pieza escribí un conversor con dos operaciones, de objeto a record y de record a objeto, y los catálogos recrean los monstruos y cofres a partir del nombre de su tipo, así que el guardado no conoce ningún tipo concreto. `PersistenciaMazmorra` convierte la `MazmorraGuardada`, que contiene a todas las demás, a texto con Gson y la escribe en `partida.json`, y hace lo inverso al retomar. 
-     - **``Vista y VistaBmp:``** La interfaz está estructurada con dos operaciones: mostrar el plano y leer una tecla. `VistaBmp` escribe un BMP por paso en `salida/`, con un color por tipo de terreno, la salida marcada, círculos para el héroe, los monstruos y los cofres, y una barra de energía hecha con rectángulos en la parte inferior de la imagen, proporcional a la energía máxima de la configuración.
+     - **``Vista, VistaBmp y VistaGrafica:``** La interfaz está estructurada con dos operaciones: mostrar el plano y leer una tecla. `VistaBmp` escribe un BMP por paso en `salida/`, con un color por tipo de terreno, la salida marcada, círculos para el héroe, los monstruos y los cofres, y una barra de energía hecha con rectángulos en la parte inferior de la imagen, proporcional a la energía máxima.
+     `VistaGrafica` implementa la misma interfaz con `JuegoVisual`(la librería de la cátedra). Traduce el plano a una grilla de símbolos, cada entidad a un personaje de la ventana y las flechas del teclado a las teclas que entiende el juego. Para cada terreno y cada entidad busca una imagen `sprites/NOMBRE.png` y, si no existe, la dibuja con un color o un círculo.
      - **``Tests:``** Hay un test por cada conversor, uno por cada efecto temporal del plano, uno de punta a punta con la mazmorra completa, y los del ranking y la vista (el de la vista comprueba el tamaño de la imagen y el largo de la barra de energía).
-     - **``Sprites:``** Dibuje los sprites en un lienzo de 64 x 64 en Krita. Hay mínimo un sprite por entidad, existe un bloque para cada tipo de terreno y se encuentran disponibles algunas variaciones de las entidades para que estén animadas. Utilice de referencia las dimensiones y conceptos de la librería de imágenes de la cátedra.
+     - **``Sprites:``** Dibujé los sprites en Krita sobre un lienzo de 64 × 64 tomando como referencia las dimensiones y los conceptos de la librería de imágenes de la cátedra. Están en `app/sprites/` y `VistaGrafica` los usa; el nombre de cada archivo es el nombre de la clase de la entidad o el del terreno. Existen variantes animadas pero no estan implementadas.
 
 
 ### 6.6. Santi — Integración General, Programa Principal y Pruebas E2E

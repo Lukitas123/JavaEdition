@@ -47,8 +47,8 @@ public class VistaBmp implements Vista {
     }
     /**
      * Crea un bitmap a partir de un plano junto con la cantidad de energia del heroe 
-     * 
-    */
+     *
+     */
     @Override
     public void mostrarPartida(Plano plano, Heroe heroe, int numeroPaso){
         int filas=plano.getFilas();
@@ -56,7 +56,7 @@ public class VistaBmp implements Vista {
 
         int ancho=tamanioCelda*columnas;
         int alto=(tamanioCelda*filas) + ALTO_BARRA;
-        
+
         BufferedImage imagen = new BufferedImage(ancho, alto, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = imagen.createGraphics();
 
@@ -70,14 +70,14 @@ public class VistaBmp implements Vista {
                 g.setColor(obtenerColorTerreno(terrenoActual));
                 g.fillRect(posX,posY, tamanioCelda, tamanioCelda);
 
-            } 
+            }
         }
         //Dibujar Salida
         if (plano.tieneSalida()){
-                    Posicion salida = plano.getSalida();
-                    g.setColor(Color.YELLOW);
-                    g.fillRect((salida.columna()-1)*tamanioCelda, (salida.fila()-1)*tamanioCelda, tamanioCelda, tamanioCelda);
-                }
+            Posicion salida = plano.getSalida();
+            g.setColor(Color.YELLOW);
+            g.fillRect((salida.columna()-1)*tamanioCelda, (salida.fila()-1)*tamanioCelda, tamanioCelda, tamanioCelda);
+        }
 
         //dibujar heroe
         Posicion posHeroe=heroe.getUbicacion().posicion();

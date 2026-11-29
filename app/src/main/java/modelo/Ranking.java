@@ -19,17 +19,19 @@ public class Ranking {
         entradas.insertar(entrada);
     }
 
+    //**Devuelve TODAS las entradas en orden */
+    public List<EntradaDeRanking> totalEntradas(){
+        return entradas.inorden();
+    }
+    
     /**Mejores 10 entradas*/
     public List<EntradaDeRanking> top10() {
-        List<EntradaDeRanking> entradasTotales = entradas.inorden();
+        List<EntradaDeRanking> entradasTotales = totalEntradas();
 
         if (entradasTotales.size()<CANTIDAD_MEJORES){
             return entradasTotales;
         }
         return entradasTotales.subList(0, CANTIDAD_MEJORES);
     }
-    //**Devuelve TODAS las entradas en orden */
-    public List<EntradaDeRanking> totalEntradas(){
-        return entradas.inorden();
-    }
+
 }

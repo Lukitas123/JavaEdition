@@ -21,7 +21,7 @@ Se respetó en todo momento la regla central del enunciado: **el modelo no sabe 
 - Ninguna clase dentro de `modelo/`, `entidades/` ni `estructuras/` importa `javax.imageio.ImageIO`, `java.awt.image.BufferedImage`, `Swing` ni `com.google.gson.Gson`.
 - Las dos fronteras hacia el exterior están gobernadas por interfaces:
   1. `GeneradorDeLaberinto`: desacopla la creación del plano mediante un contrato de texto JSON (`String generar(String parametrosJson)`), permitiendo intercambiar nuestro `GeneradorJavaEdition` por el de cualquier otro grupo sin modificar el modelo.
-  2. `Vista`: abstrae la representación visual de un turno mediante `mostrarPartida(Plano plano, Heroe heroe, int numeroPaso)`, implementada de forma obligatoria por `VistaBmp`.
+  2. `Vista`: abstrae la representación visual de un turno mediante `mostrarPartida(Plano plano, Heroe heroe, int numeroPaso)`, registrando la ultima tecla presionada con ``leerTecla`` implementada de forma obligatoria por `VistaBmp`.
 
 ### 1.2. Uso de Records para Objetos de Valor
 Todos los objetos inmutables que representan valores puros o transferencia de estado fueron modelados mediante `record` de Java:
@@ -108,10 +108,12 @@ classDiagram
     class Vista {
         <<interface>>
         +mostrarPartida(Plano, Heroe, int)
+        +leerTecla()
     }
 
     class VistaBmp {
         -int tamañoCelda
+        -int energiaMaxima
         +mostrarPartida(Plano, Heroe, int)
     }
 
@@ -273,11 +275,21 @@ classDiagram
 
 ### 6) Un BMP de un plano de $25 \times 40$ con celdas de 16 píxeles: ¿cuántos bytes ocupa? ¿Y la película de una partida de 300 pasos? Comparen con lo que ocuparía en PNG, y expliquen la diferencia con lo que vimos entre WAV y MP3.
 
+En un BMP de 24 bits, son 3 bytes por pixel junto con 54 bytes provenientes de su cabecera. Un plano de 25x40 con celdas de 16 pixeles c/u mide 640 x 400 píxeles, o sea, 256.000 píxeles. Entonces la cantidad de bytes que ocupa sería: 256.000 px * 3 bytes + 54 bytes = **``768.054 bytes``**. 
+
+Una película de 300 pasos ocupa 300 * 768.054 = **``230.416.200 bytes``**. En nuestra implementación, la barra de energía suma 30 píxeles de alto, lo cual haría que la imagen sea de 640 x 430 y que pese **825.654 bytes** en total, y la película de 300 pasos **247.696.200 bytes**.
+
+Al comprimir este BMP a un PNG, la cantidad de bytes que ocupa se reduce a solo **``4.756 bytes``** (4,64 KB).
+
+El BMP guarda cada píxel sin comprimir, de forma similar a como WAV guarda cada muestra de audio sin comprimir. PNG comprime sin perder información y se reconstruye exactamente la misma imagen, y como un plano tiene grandes zonas de un solo color, queda mucho más chico. MP3, en cambio, comprime descartando información que el oído casi no percibe, así que no se recupera el original. Entonces BMP es a PNG lo que WAV es a un formato sin pérdida, y MP3 es el caso con pérdida.
+
+
 
 ### 7) El generador de otro grupo corrió en su juego. ¿Pasó el validador a la primera? Si no, ¿qué regla falló y por qué la interfaz no la pudo impedir?
 
 
 ### 8) Si hicieron la ventana gráfica: ¿qué tuvieron que cambiar en el modelo? Si la respuesta no es nada, ¿qué estaba mal acoplado?
+
 
 
 ---
@@ -330,6 +342,7 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
 - **Círculo Naranja:** Héroe
 - **Círculo Marrón:** Cofre
 - **Círculo Magenta:** Monstruo
+- **Círculo Amarillo:** Salida
 
 ---
 
@@ -379,10 +392,18 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
 - **Clases y tests a cargo:** `Monstruo` (y sus 5 subclases), `Cofre` y `CofreDeObjeto` (y sus 10 subclases), `Objeto` (y sus implementaciones), `Catalogo<T>`, `CatalogosEntidades` y sus tests unitarios.
 - **Explicación personal:**
 
-### 6.5. Sofi R — Persistencia en JSON y Vista BMP
+### 6.5. Sofía Rial — Persistencia en JSON y Vista BMP
 - **Clases y tests a cargo:** `LectorConfiguracion`, `PersistenciaRanking`, `PersistenciaMazmorra`, records `...Guardado`, conversores de persistencia, `Vista`, `VistaBmp`, sprites y sus tests unitarios.
 - **Explicación personal:**
+     - **`LectorConfiguracion:`** Lee `configuracion.json` con Gson y devuelve un record `Configuracion` con la energía inicial, los costos de terreno, la semilla y los parámetros de cada dificultad.
+     - **`PersistenciaRanking:`** Armé el ranking sobre el AVL construido. `EntradaDeRanking` es un record con nombre, puntaje, dificultad y fecha, y su `compareTo` ordena de mayor a menor puntaje y desempata por nombre, fecha y dificultad ya que el AVL descarta lo que compara como igual, y dos partidas distintas no pueden confundirse con una sola.`Ranking` guarda las entradas en el AVL y permite agregar una entrada, pedir el top 10 y pedir todas las entradas ordenadas. `PersistenciaRanking` lee y escribe `ranking.json` y arma un `Ranking` a partir del archivo; si el archivo no existe o está vacío, el resultado es un ranking vacío.
+     - **``Guardado de partida:``** Cada elemento del juego se copia a un record `...Guardado` en `persistencia`, ya que el modelo no puede conocer JSON y porque Gson no sabe qué clase concreta crear al leer un `Monstruo` o un `Cofre`. Para cada pieza escribí un conversor con dos operaciones, de objeto a record y de record a objeto, y los catálogos recrean los monstruos y cofres a partir del nombre de su tipo, así que el guardado no conoce ningún tipo concreto. `PersistenciaMazmorra` convierte la `MazmorraGuardada`, que contiene a todas las demás, a texto con Gson y la escribe en `partida.json`, y hace lo inverso al retomar. 
+     - **``Vista y VistaBmp:``** La interfaz está estructurada con dos operaciones: mostrar el plano y leer una tecla. `VistaBmp` escribe un BMP por paso en `salida/`, con un color por tipo de terreno, la salida marcada, círculos para el héroe, los monstruos y los cofres, y una barra de energía hecha con rectángulos en la parte inferior de la imagen, proporcional a la energía máxima de la configuración.
+     - **``Tests:``** Hay un test por cada conversor, uno por cada efecto temporal del plano, uno de punta a punta con la mazmorra completa, y los del ranking y la vista (el de la vista comprueba el tamaño de la imagen y el largo de la barra de energía).
+     - **``Sprites:``** Dibuje los sprites en un lienzo de 64 x 64 en Krita. Hay mínimo un sprite por entidad, existe un bloque para cada tipo de terreno y se encuentran disponibles algunas variaciones de las entidades para que estén animadas. Utilice de referencia las dimensiones y conceptos de la librería de imágenes de la cátedra.
+
 
 ### 6.6. Santi — Integración General, Programa Principal y Pruebas E2E
 - **Clases y tests a cargo:** Clase principal (`Main`/`App`), armado de partida desde configuración, integración de consola con modelo/vista/persistencia y pruebas de punta a punta.
 - **Explicación personal:**
+    

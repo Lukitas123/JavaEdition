@@ -1,15 +1,21 @@
 package entidades.objetos;
 
-import modelo.Agenda;
-import modelo.Heroe;
-import modelo.Plano;
-import modelo.TipoEvento;
+import modelo.*;
+import modelo.eventos.FinEfectoHeroe;
 
 public class ZapatosDeAgua implements Objeto{
     public static final String ID_OBJETO = "zapatos_agua";
-    public static final String ID_EFECTO = "agua_como_piso";
 
-    private static final int DURACION = 20;
+    private final int duracion;
+
+    public ZapatosDeAgua(int duracion) {
+        if (duracion <= 0) {
+            throw new IllegalArgumentException(
+                    "La duracion debe ser positiva");
+        }
+
+        this.duracion = duracion;
+    }
 
     @Override
     public ResultadoUso usar(Heroe heroe, Plano plano, Agenda agenda) {
@@ -17,19 +23,19 @@ public class ZapatosDeAgua implements Objeto{
             throw new IllegalArgumentException("Heroe, plano y agenda son obligatorios");
         }
         int pasoActual = agenda.getPasoActual();
-        Integer vencimientoAnterior = heroe.vencimientoDe(ID_EFECTO);
+        Integer vencimientoAnterior = heroe.vencimientoDe(EfectoHeroe.ZAPATOS_DE_AGUA);
 
         int primerPasoLibre = pasoActual + 1;
         if (vencimientoAnterior != null) {
             primerPasoLibre = Math.max(primerPasoLibre, vencimientoAnterior);
         }
 
-        int nuevoVencimiento = primerPasoLibre + DURACION;
-        heroe.activarEfecto(ID_EFECTO, nuevoVencimiento);
+        int nuevoVencimiento = primerPasoLibre + duracion;
+        heroe.activarEfecto(EfectoHeroe.ZAPATOS_DE_AGUA, nuevoVencimiento);
         agenda.programar(
                 nuevoVencimiento - pasoActual,
-                TipoEvento.FIN_ZAPATOS_DE_AGUA,
-                null);
+                new FinEfectoHeroe(EfectoHeroe.ZAPATOS_DE_AGUA));
+
         return new ResultadoUso(true, null);
     }
 }

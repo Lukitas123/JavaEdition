@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.Random;
 
+import modelo.eventos.FinSueno;
 import org.junit.jupiter.api.Test;
 
 import entidades.cofres.CofreDeSueno;
@@ -14,7 +15,6 @@ import modelo.Heroe;
 import modelo.Plano;
 import modelo.Posicion;
 import modelo.Terreno;
-import modelo.TipoEvento;
 import modelo.Ubicacion;
 
 class SuenoTest {
@@ -35,41 +35,39 @@ class SuenoTest {
         assertEquals(1, heroe.cantidadDe(Sueno.ID_OBJETO));
         assertEquals(1, heroe.getCofresAbiertos());
         assertNull(plano.cofreEn(posicion));
-        assertFalse(plano.monstruosDormidos());
+        assertFalse(plano.getEfectos().monstruosDormidos());
         assertEquals(0, agenda.cantidadDeEventos());
     }
 
     @Test
     void duermeMonstruosYAcumulaSinQueElEventoAnteriorLosDespierte() {
-        Errante monstruo = new Errante(posicion, new Random(1));
+        Errante monstruo = new Errante(posicion, new Random(1),30);
         plano.agregarMonstruo(monstruo);
-        Sueno sueno = new Sueno();
+        Sueno sueno = new Sueno(7);
 
         avanzar(10);
         assertTrue(sueno.usar(heroe, plano, agenda).seConsume());
-        assertEquals(Integer.valueOf(18), plano.getFinSuenoMonstruos());
+        assertEquals(Integer.valueOf(18), plano.getEfectos().getFinSuenoMonstruos());
 
         monstruo.actuar(plano, heroe, agenda);
         assertEquals(100, heroe.getEnergia());
 
         avanzar(2);
         sueno.usar(heroe, plano, agenda);
-        assertEquals(Integer.valueOf(25), plano.getFinSuenoMonstruos());
+        assertEquals(Integer.valueOf(25), plano.getEfectos().getFinSuenoMonstruos());
 
         avanzar(6); // paso 18
         EventoProgramado primero = agenda.sacarProximo();
-        assertEquals(TipoEvento.FIN_SUENO, primero.tipo());
-        assertEquals("2,3", primero.dato());
+        assertEquals(new FinSueno(2, 3), primero.evento());
         assertEquals(18, primero.pasoDeVencimiento());
-        plano.despertarMonstruosSiVencio(agenda.getPasoActual());
-        assertTrue(plano.monstruosDormidos());
+        plano.getEfectos().despertarMonstruosSiVencio(agenda.getPasoActual());
+        assertTrue(plano.getEfectos().monstruosDormidos());
 
         avanzar(7); // paso 25
         EventoProgramado segundo = agenda.sacarProximo();
-        assertEquals(TipoEvento.FIN_SUENO, segundo.tipo());
-        assertEquals("2,3", segundo.dato());
-        plano.despertarMonstruosSiVencio(agenda.getPasoActual());
-        assertFalse(plano.monstruosDormidos());
+        assertEquals(new FinSueno(2, 3), segundo.evento());
+        plano.getEfectos().despertarMonstruosSiVencio(agenda.getPasoActual());
+        assertFalse(plano.getEfectos().monstruosDormidos());
 
         monstruo.actuar(plano, heroe, agenda);
         assertEquals(70, heroe.getEnergia());

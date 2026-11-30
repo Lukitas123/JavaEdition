@@ -1,15 +1,21 @@
 package entidades.objetos;
 
-import modelo.Agenda;
-import modelo.Heroe;
-import modelo.Plano;
-import modelo.TipoEvento;
+import modelo.*;
+import modelo.eventos.FinEfectoHeroe;
 
 public class Escudo implements Objeto{
     public static final String ID_OBJETO = "escudo";
-    public static final String ID_EFECTO = "proteccion_monstruos";
 
-    private static final int DURACION = 10;
+    private final int duracion;
+
+    public Escudo(int duracion) {
+        if (duracion <= 0) {
+            throw new IllegalArgumentException(
+                    "La duracion debe ser positiva");
+        }
+
+        this.duracion = duracion;
+    }
 
     @Override
     public ResultadoUso usar(Heroe heroe, Plano plano, Agenda agenda) {
@@ -17,19 +23,18 @@ public class Escudo implements Objeto{
             throw new IllegalArgumentException("Heroe, plano y agenda son obligatorios");
         }
         int pasoActual = agenda.getPasoActual();
-        Integer vencimientoAnterior = heroe.vencimientoDe(ID_EFECTO);
+        Integer vencimientoAnterior = heroe.vencimientoDe(EfectoHeroe.ESCUDO);
 
         int primerPasoLibre = pasoActual + 1;
         if (vencimientoAnterior != null) {
             primerPasoLibre = Math.max(primerPasoLibre, vencimientoAnterior);
         }
 
-        int nuevoVencimiento = primerPasoLibre + DURACION;
-        heroe.activarEfecto(ID_EFECTO, nuevoVencimiento);
+        int nuevoVencimiento = primerPasoLibre + duracion;
+        heroe.activarEfecto(EfectoHeroe.ESCUDO, nuevoVencimiento);
         agenda.programar(
                 nuevoVencimiento - pasoActual,
-                TipoEvento.FIN_ESCUDO,
-                null);
+                new FinEfectoHeroe(EfectoHeroe.ESCUDO));
 
         return new ResultadoUso(true, null);
     }

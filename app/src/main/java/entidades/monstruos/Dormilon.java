@@ -1,13 +1,14 @@
 package entidades.monstruos;
 
 import modelo.*;
+import modelo.eventos.DespertarDormilones;
 
 public class Dormilon extends Cazador{
     private EstadoDormilon estado;
     private Integer pasoDespertar;
 
-    public Dormilon(Posicion posicionInicial, Costo costos){
-        super(posicionInicial, costos);
+    public Dormilon(Posicion posicionInicial, Costo costos,int danio){
+        super(posicionInicial, costos, danio);
         estado = EstadoDormilon.DORMIDO;
     }
 
@@ -21,8 +22,9 @@ public class Dormilon extends Cazador{
             estado = EstadoDormilon.PENDIENTE_DESPERTAR;
 
             Ubicacion ubicacion = heroe.getUbicacion();
-            String dato = ubicacion.tablero() + "," + ubicacion.piso();
-            agenda.programar(1, TipoEvento.DESPERTAR_DORMILON, dato);
+            agenda.programar(1,
+                    new DespertarDormilones(
+                            ubicacion.tablero(), ubicacion.piso()));
         }
     }
 
@@ -35,6 +37,7 @@ public class Dormilon extends Cazador{
         return estado == EstadoDormilon.DESPIERTO;
     }
 
+    @Override
     public void despertarSiCorresponde(int pasoActual){
         if (estado == EstadoDormilon.PENDIENTE_DESPERTAR
                 && pasoActual >= pasoDespertar) {

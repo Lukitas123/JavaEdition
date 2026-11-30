@@ -1,13 +1,13 @@
 package entidades.monstruos;
 
-import estructuras.Lista;
-import generador.GrafoDelPlano;
+import java.util.List;
 import modelo.*;
 
 public class Cazador extends Monstruo{
     private final Costo costo;
+    private final int danio;
 
-    public Cazador(Posicion posicion, Costo costo){
+    public Cazador(Posicion posicion, Costo costo, int danio){
         super(posicion);
         if (costo == null
                 || costo.piso() < 0
@@ -15,7 +15,12 @@ public class Cazador extends Monstruo{
                 || costo.lava() < 0) {
             throw new IllegalArgumentException("Los costos no pueden ser nulos ni negativos");
         }
+        if (danio <= 0) {
+            throw new IllegalArgumentException(
+                    "El danio debe ser positivo");
+        }
         this.costo = costo;
+        this.danio = danio;
     }
 
     /**
@@ -33,17 +38,17 @@ public class Cazador extends Monstruo{
             throw new IllegalArgumentException("El plano y la posicion del heroe son obligatorios");
         }
         GrafoDelPlano grafo = new GrafoDelPlano(plano, costo);
-        Lista<Posicion> camino = grafo.caminoMinimo(getPosicion(), posicionHeroe);
+        List<Posicion> camino = grafo.caminoMinimo(getPosicion(), posicionHeroe);
 
-        if(camino.cantidad()<2){
+        if(camino.size()<2){
             return getPosicion();
         }
-        return camino.obtener(1);
+        return camino.get(1);
     }
 
     @Override
     public void alcanzarAlHeroe(Heroe heroe, Agenda agenda) {
-        daniarAlHeroe(heroe, 30);
+        daniarAlHeroe(heroe, danio);
         volverAlInicio();
     }
 }

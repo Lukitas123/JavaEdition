@@ -10,6 +10,7 @@ import entidades.monstruos.Cazador;
 import entidades.monstruos.Congelador;
 import entidades.monstruos.Dormilon;
 import entidades.objetos.Sueno;
+import modelo.eventos.FinEfectoHeroe;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +38,7 @@ class MazmorraAgendaTest {
 
     @Test
     void conZapatosElAguaCuestaComoPiso() {
-        mazmorra.getHeroe().activarEfecto(Mazmorra.EFECTO_ZAPATOS_AGUA, 100);
+        mazmorra.getHeroe().activarEfecto(EfectoHeroe.ZAPATOS_DE_AGUA, 100);
 
         mazmorra.moverHeroe(Direccion.DERECHA);
         mazmorra.moverHeroe(Direccion.DERECHA);
@@ -48,16 +49,16 @@ class MazmorraAgendaTest {
     @Test
     void elEventoVencidoApagaElEfectoAlEmpezarElPaso() {
         Heroe heroe = mazmorra.getHeroe();
-        heroe.activarEfecto(Mazmorra.EFECTO_ZAPATOS_AGUA, 2);
+        heroe.activarEfecto(EfectoHeroe.ZAPATOS_DE_AGUA, 2);
         mazmorra.getAgenda().programar(
-                2, TipoEvento.FIN_ZAPATOS_DE_AGUA, null);
+                2, new FinEfectoHeroe(EfectoHeroe.ZAPATOS_DE_AGUA));
 
         mazmorra.moverHeroe(Direccion.DERECHA);
-        assertTrue(heroe.tieneEfecto(Mazmorra.EFECTO_ZAPATOS_AGUA));
+        assertTrue(heroe.tieneEfecto(EfectoHeroe.ZAPATOS_DE_AGUA));
 
         // En el paso 2 el efecto vence antes de moverse: el agua vuelve a costar 3
         mazmorra.moverHeroe(Direccion.DERECHA);
-        assertFalse(heroe.tieneEfecto(Mazmorra.EFECTO_ZAPATOS_AGUA));
+        assertFalse(heroe.tieneEfecto(EfectoHeroe.ZAPATOS_DE_AGUA));
         assertEquals(96, heroe.getEnergia());
         assertEquals(0, mazmorra.getAgenda().cantidadDeEventos());
     }
@@ -65,13 +66,13 @@ class MazmorraAgendaTest {
     @Test
     void esperarTambienCorreLaAgenda() {
         Heroe heroe = mazmorra.getHeroe();
-        heroe.activarEfecto(Mazmorra.EFECTO_ZAPATOS_AGUA, 1);
+        heroe.activarEfecto(EfectoHeroe.ZAPATOS_DE_AGUA, 1);
         mazmorra.getAgenda().programar(
-                1, TipoEvento.FIN_ZAPATOS_DE_AGUA, null);
+                1, new FinEfectoHeroe(EfectoHeroe.ZAPATOS_DE_AGUA));
 
         mazmorra.esperar();
 
-        assertFalse(heroe.tieneEfecto(Mazmorra.EFECTO_ZAPATOS_AGUA));
+        assertFalse(heroe.tieneEfecto(EfectoHeroe.ZAPATOS_DE_AGUA));
         assertEquals(100, heroe.getEnergia());
         assertEquals(1, mazmorra.getAgenda().getPasoActual());
     }
@@ -79,7 +80,7 @@ class MazmorraAgendaTest {
     @Test
     void unEventoSinEfectoActivoSeConsumeSinRomperNada() {
         mazmorra.getAgenda().programar(
-                1, TipoEvento.FIN_INMOVILIZACION, null);
+                1, new FinEfectoHeroe(EfectoHeroe.ZAPATOS_DE_AGUA));
 
         mazmorra.moverHeroe(Direccion.DERECHA);
 
@@ -93,7 +94,7 @@ class MazmorraAgendaTest {
         Posicion agua = new Posicion(2, 4);
 
         planoOriginal.cambiarTerreno(agua, Terreno.AGUA);
-        planoOriginal.agregarCofre(new CofreDePuente(new Posicion(2, 3)));
+        planoOriginal.agregarCofre(new CofreDePuente(new Posicion(2, 3), 15));
         Mazmorra partida = mazmorraDe(mundo, 100);
 
         partida.moverHeroe(Direccion.DERECHA); // Abre el Puente en el paso 1.
@@ -116,7 +117,7 @@ class MazmorraAgendaTest {
         Plano plano = mazmorra.planoActual();
         Posicion cofre = new Posicion(2, 3);
         Posicion agua = new Posicion(2, 4);
-        plano.agregarCofre(new TrampaDeLava(cofre));
+        plano.agregarCofre(new TrampaDeLava(cofre, 10));
 
         mazmorra.moverHeroe(Direccion.DERECHA); // Abre la trampa en el paso 1.
         assertEquals(Terreno.LAVA, plano.terrenoEn(agua));
@@ -132,19 +133,19 @@ class MazmorraAgendaTest {
     @Test
     void suenoImpideActuarHastaQueElMotorLoFinaliza() {
         Plano plano = mazmorra.planoActual();
-        Cazador cazador = new Cazador(new Posicion(2, 5), new Costo(1, 3, 8));
+        Cazador cazador = new Cazador(new Posicion(2, 5), new Costo(1, 3, 8),30);
         plano.agregarMonstruo(cazador);
 
-        new Sueno().usar(mazmorra.getHeroe(), plano, mazmorra.getAgenda());
+        new Sueno(7).usar(mazmorra.getHeroe(), plano, mazmorra.getAgenda());
 
         for (int i = 0; i < 7; i++) {
             mazmorra.esperar();
         }
-        assertTrue(plano.monstruosDormidos());
+        assertTrue(plano.getEfectos().monstruosDormidos());
         assertEquals(new Posicion(2, 5), cazador.getPosicion());
 
         mazmorra.esperar(); // Paso 8: vence el sueño y actúa el cazador.
-        assertFalse(plano.monstruosDormidos());
+        assertFalse(plano.getEfectos().monstruosDormidos());
         assertEquals(new Posicion(2, 4), cazador.getPosicion());
     }
 
@@ -152,7 +153,7 @@ class MazmorraAgendaTest {
     void dormilonDespiertaEnElPasoSiguiente() {
         Plano plano = mazmorra.planoActual();
         Dormilon dormilon = new Dormilon(
-                new Posicion(2, 5), new Costo(1, 3, 8));
+                new Posicion(2, 5), new Costo(1, 3, 8),30);
         plano.agregarMonstruo(dormilon);
 
         mazmorra.moverHeroe(Direccion.DERECHA);
@@ -183,7 +184,7 @@ class MazmorraAgendaTest {
 
         assertFalse(mazmorra.debeEsperarPorInmovilizacion());
         assertTrue(mazmorra.moverHeroe(Direccion.DERECHA));
-        assertFalse(heroe.tieneEfecto(Congelador.INMOVILIZADO));
+        assertFalse(heroe.tieneEfecto(EfectoHeroe.INMOVILIZADO));
         assertEquals(new Posicion(2, 3), heroe.getUbicacion().posicion());
     }
 }

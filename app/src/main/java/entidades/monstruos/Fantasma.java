@@ -1,6 +1,7 @@
 package entidades.monstruos;
 
-import estructuras.Lista;
+import java.util.ArrayList;
+import java.util.List;
 import modelo.Agenda;
 import modelo.Heroe;
 import modelo.Plano;
@@ -16,6 +17,7 @@ import java.util.Random;
 public class Fantasma extends Monstruo{
     private final Random random;
     private boolean moverEsteTurno;
+    private final int danio;
 
     /**
      * Crea un fantasma en la posicion indicada. Comienza activo y luego alterna entre actuar y esperar
@@ -23,13 +25,18 @@ public class Fantasma extends Monstruo{
      * @param random generador aleatorio para elegir movimientos; no puede ser null
      * @throws IllegalArgumentException si random es null
      */
-    public Fantasma(Posicion posicionInicial, Random random){
+    public Fantasma(Posicion posicionInicial, Random random, int danio){
         super(posicionInicial);
         if(random == null){
             throw new IllegalArgumentException("El generador aleatorio es obligatorio");
         }
+        if (danio <= 0) {
+            throw new IllegalArgumentException(
+                    "El danio debe ser positivo");
+        }
         this.random = random;
         moverEsteTurno = false; //comienza en false porque antesDeActuar() lo invierte
+        this.danio = danio;
     }
 
     /**
@@ -80,17 +87,17 @@ public class Fantasma extends Monstruo{
         if(plano == null || posicionHeroe == null){
             throw new IllegalArgumentException("El plano y la posicion del heroe son obligatorios");
         }
-        Lista<Posicion> destinos = new Lista<>();
+        List<Posicion> destinos = new ArrayList<>();
         for(Direccion direccion : Direccion.values()){
             Posicion candidato = getPosicion().mover(direccion);
             if(plano.estaDentro(candidato)){
-                destinos.agregar(candidato);
+                destinos.add(candidato);
             }
         }
-        if(destinos.estaVacia()){
+        if(destinos.isEmpty()){
             return getPosicion();
         }
-        return destinos.obtener(random.nextInt(destinos.cantidad()));
+        return destinos.get(random.nextInt(destinos.size()));
 
     }
 
@@ -102,7 +109,7 @@ public class Fantasma extends Monstruo{
      */
     @Override
     public void alcanzarAlHeroe(Heroe heroe, Agenda agenda) {
-        daniarAlHeroe(heroe,30);
+        daniarAlHeroe(heroe,danio);
         volverAlInicio();
     }
 

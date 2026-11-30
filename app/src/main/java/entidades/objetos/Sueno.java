@@ -1,10 +1,20 @@
 package entidades.objetos;
 
 import modelo.*;
+import modelo.eventos.FinSueno;
 
 public class Sueno implements Objeto{
     public static final String ID_OBJETO = "sueno";
-    private static final int DURACION = 7;
+    private final int duracion;
+
+    public Sueno(int duracion) {
+        if (duracion <= 0) {
+            throw new IllegalArgumentException(
+                    "La duracion debe ser positiva");
+        }
+
+        this.duracion = duracion;
+    }
 
     @Override
     public ResultadoUso usar(Heroe heroe, Plano plano, Agenda agenda) {
@@ -13,11 +23,11 @@ public class Sueno implements Objeto{
         }
 
         int pasoActual = agenda.getPasoActual();
-        int vencimiento = plano.dormirMonstruos(pasoActual, DURACION);
+        int vencimiento = plano.getEfectos().dormirMonstruos(pasoActual, duracion);
         Ubicacion ubicacion = heroe.getUbicacion();
-        String dato = ubicacion.tablero() + "," + ubicacion.piso();
 
-        agenda.programar(vencimiento - pasoActual, TipoEvento.FIN_SUENO, dato);
+        agenda.programar(vencimiento - pasoActual,
+                new FinSueno(ubicacion.tablero(), ubicacion.piso()));
         return new ResultadoUso(true, null);
     }
 }

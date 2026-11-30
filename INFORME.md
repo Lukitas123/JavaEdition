@@ -273,13 +273,22 @@ classDiagram
 ## 3. Respuestas al Cuestionario
 
 ### 1) ¿Por qué la agenda es una cola de prioridad y no una lista ordenada? Comparen insertar y sacar el próximo en cada caso.
-
+- **Qué necesita la agenda:** Al empezar cada paso, `Agenda.hayEventoVencido()` pregunta si el próximo evento ya venció, y si es así se saca con `sacarProximo()`. Nunca hace falta recorrer los eventos en orden; solo importa **cuál es el próximo que vence**.
+- **Con una lista ordenada:** Sacar el próximo es $O(1)$, porque está al principio. Pero insertar es $O(n)$: hay que recorrer la lista hasta encontrar su lugar. Si la lista no está ordenada (como la teníamos en la entrega intermedia), es al revés: insertar cuesta $O(1)$ y sacar el próximo $O(n)$, porque hay que revisarla entera para encontrar el mínimo.
+- **Con una cola de prioridad (`PriorityQueue`, un min-heap):** Insertar y sacar el próximo cuestan $O(\log n)$, y consultar cuál es el próximo con `peek()` cuesta $O(1)$. El heap no mantiene todo ordenado: solo garantiza que el mínimo está arriba, que es justo lo que pide la agenda.
+- **Desempate:** Si dos eventos vencen en el mismo paso, el `compareTo` de `EntradaAgenda` los ordena por un número de secuencia, así que sale primero el que se programó antes (FIFO).
 
 ### 2) ¿Qué diferencia de costo hay entre buscar en el inventario si es lista y si es tabla hash? ¿Cuántas veces por paso se consulta?
-
+- **Con una lista:** Para saber si el héroe tiene un objeto hay que recorrerla comparando uno por uno, así que buscar cuesta $O(n)$, donde $n$ es la cantidad de objetos distintos. Agregar o quitar una unidad también obliga a buscar primero.
+- **Con tabla hash:** En `Heroe` el inventario es un `HashMap<String, Integer>` (id del objeto → cantidad). `tieneObjeto`, `agregarObjeto` y `quitarObjeto` calculan el hash del id y van directo a su posición: $O(1)$ en promedio. Guardar la cantidad como valor evita tener repetidos: dos zapatos son una sola entrada con cantidad 2.
+- **¿Cuántas veces por paso?:** Al usar un objeto, se consulta para ver si el héroe lo tiene y para descontarlo. Al abrir un cofre de objeto, para sumarlo. Los efectos activos están en otro `HashMap` (`EfectoHeroe` → paso de vencimiento) y se consultan en cada paso: si el héroe está inmovilizado, si tiene zapatos al entrar al agua, y si tiene escudo cada vez que un monstruo lo alcanza. En total son unas pocas consultas por paso, más una por cada monstruo que llega al héroe.
+- **Conclusión:** Como el inventario del juego es chico, la diferencia por paso no es enorme. Pero con hash cada consulta cuesta lo mismo sin importar cuántos objetos haya, mientras que con la lista el costo crece con el inventario y se repite en cada paso de la partida.
 
 ### 3) ¿Por qué el ranking es un ABB y no un arreglo ordenado? ¿Qué pasa si los puntajes llegan en orden creciente, y cómo lo resuelve el AVL?
-
+- **Arreglo ordenado:** Encontrar dónde va un puntaje nuevo es $O(\log n)$ con búsqueda binaria, pero para meterlo hay que correr un lugar todos los elementos que están después, y eso es $O(n)$.
+- **ABB:** Insertar es bajar por el árbol eligiendo izquierda o derecha, $O(h)$, donde $h$ es la altura. No hay que mover nada: se cuelga un nodo nuevo. El árbol queda siempre ordenado, y el top 10 sale con un recorrido in-order que se corta a los 10 elementos.
+- **Puntajes en orden creciente:** Un ABB común se degenera. Cada puntaje nuevo siempre va del mismo lado, así que el árbol termina siendo una "lista" con altura $h = n$. Insertar pasa a costar $O(n)$ y cargar $n$ puntajes cuesta $O(n^2)$, peor que el arreglo.
+- **Cómo lo resuelve el AVL:** Después de cada inserción, `ArbolAVL` revisa el factor de balance de cada nodo (altura izquierda − altura derecha). Si da 2 o −2, aplica rotaciones (simples o dobles) que reacomodan el árbol sin perder el orden. Así la altura se mantiene en $O(\log n)$ y insertar cuesta $O(\log n)$ siempre, lleguen como lleguen los puntajes.
 
 ### 4) Dijkstra en un plano de $25 \times 40$: ¿cuántos vértices y aristas tiene el grafo? ¿Cuál es el costo de un camino mínimo?
 - **Vértices ($|V|$):** El plano de $25 \times 40$ tiene $1000$ celdas en total. Como en `GrafoDelPlano` solo agregamos las celdas transitables y la regla R7 exige que sean entre el $30\%$ y el $60\%$ del plano, el grafo tiene **entre 300 y 600 vértices**.

@@ -13,7 +13,7 @@ import entidades.monstruos.Monstruo;
 import modelo.Heroe;
 import modelo.Plano;
 import modelo.Posicion;
-import modelo.EfectosPlano;
+
 
 
 /** Vista que muestra la partida en una ventana, usando JuegoVisual */

@@ -367,9 +367,13 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
   - **`GrafoDelPlano`:** Armé el grafo del plano por composición sobre `GrafoConPesos<Posicion>`, cargando las celdas transitables y los costos de entrar a cada vecino (`PISO`, `AGUA`, `LAVA`). Implementé `caminoMinimo` y `costoCaminoMinimo` con Dijkstra (`ColaDePrioridad` y `TablaHash`) y `caminoMasCortoEnPasos` con BFS.
   - **Tests:** Hice los tests de determinismo y 20 semillas por dificultad del generador, los 11 planos inválidos (uno por regla) del validador, y los tests de Dijkstra y BFS del grafo.
 
-### 6.2. Sabri — Modelo Base, Reglas del Juego, Agenda y Conexiones
+### 6.2. Sabrina Araceli Sarmiento — Modelo Base, Reglas del Juego, Agenda y Conexiones
 - **Clases y tests a cargo:** `Plano`, `Mundo`, `Heroe`, `Mazmorra`, `Agenda`, `ColocadorDeConexiones`, `Puntaje`, `Ranking`, records del modelo y sus tests unitarios.
 - **Explicación personal:**
+- **Records del modelo y `Heroe`:** Implementé los records inmutables (`Posicion`, `Ubicacion`, `Conexion`, `EventoProgramado`, `Costo`) para usarlos por valor en estructuras hash, y la clase `Heroe` que administra energía, ubicación, inventario, efectos activos y cofres abiertos sin acoplarse a la vista ni a archivos.
+- **`Plano`, `Mundo` y `ColocadorDeConexiones`:** Armé `Plano` con grilla de terrenos, celdas visitadas en tabla hash y entidades; `Mundo` con matriz de acceso $O(1)$ por tablero y piso y verificación de alcanzabilidad mediante BFS sobre el grafo de planos; y `ColocadorDeConexiones` con `Random` determinista para unir pisos y tableros abriendo paredes interiores si hace falta, sin aislar zonas.
+- **`Agenda` y `Mazmorra`:** Implementé `Agenda` como una cola de prioridad ordenada por paso de vencimiento y orden de llegada, y `Mazmorra` como motor de reglas que coordina cada paso (eventos vencidos, movimiento o espera del héroe, apertura de cofres, uso de conexiones sin rebote y turno de los monstruos).
+- **`Puntaje`, `Ranking` y Tests:** Desarrollé el cálculo de puntaje según la regla 9 y el historial ordenado en `Ranking`, junto con los tests unitarios de todas estas clases (movimientos, costos de terreno, conexiones entre planos, ejecución de eventos y condiciones de victoria y derrota).
 
 ### 6.3. Franco — Estructuras de Datos Genéricas
 - **Clases y tests a cargo:** `Lista<T>`, `Pila<T>`, `Cola<T>`, `ColaDePrioridad<T>`, `TablaHash<K, V>`, `ArbolAVL<T>`, `GrafoConPesos<T>` y sus tests unitarios.

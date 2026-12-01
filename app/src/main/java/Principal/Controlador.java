@@ -10,24 +10,7 @@ import entidades.objetos.CatalogoObjetos;
 import generador.GeneradorDeLaberinto;
 import generador.GeneradorJavaEdition;
 import generador.ValidadorDePlanos;
-import modelo.Agenda;
-import modelo.ColocadorDeConexiones;
-import modelo.Configuracion;
-import modelo.Costo;
-import modelo.Dificultad;
-import modelo.Direccion;
-import modelo.EntradaDeRanking;
-import modelo.EstadoPartida;
-import modelo.GrafoDelPlano;
-import modelo.Heroe;
-import modelo.Mazmorra;
-import modelo.Mundo;
-import modelo.ParametrosDeDificultad;
-import modelo.Plano;
-import modelo.Posicion;
-import modelo.Puntaje;
-import modelo.Ranking;
-import modelo.Terreno;
+import modelo.*;
 import persistencia.ConversorMazmorra;
 import persistencia.LectorConfiguracion;
 import persistencia.MazmorraGuardada;
@@ -344,15 +327,29 @@ public class Controlador {
         for (int intento = 1; intento <= INTENTOS_DE_GENERACION; intento++) {
             try {
                 Mundo mundo = new Mundo(parametros.tableros(), parametros.pisos());
+                int cantidadPlanos = parametros.tableros() * parametros.pisos();
+
+                Random azarReparto = randomDe(semillaDe(config.semilla(), 0, 0, intento));
+
+                List<Integer> cofresPorPlano = RepartidorDeEntidades.repartir(parametros.cofres(), cantidadPlanos, azarReparto);
+
+                List<Integer> monstruosPorPlano = RepartidorDeEntidades.repartir(parametros.monstruos(), cantidadPlanos, azarReparto);
+
                 for (int tablero = 1; tablero <= parametros.tableros(); tablero++) {
                     for (int piso = 1; piso <= parametros.pisos(); piso++) {
+                        int indicePlano = (tablero - 1) * parametros.pisos() + (piso - 1);
                         boolean conSalida = tablero == parametros.tableros()
                                 && piso == parametros.pisos();
                         Long semilla = semillaDe(config.semilla(), tablero, piso, intento);
                         ParametrosGenerador params = new ParametrosGenerador(
-                                VERSION_GENERADOR, dificultad.name(), parametros.filas(),
-                                parametros.columnas(), semilla, parametros.cofres(),
-                                parametros.monstruos(), conSalida);
+                                VERSION_GENERADOR,
+                                dificultad.name(),
+                                parametros.filas(),
+                                parametros.columnas(),
+                                semilla,
+                                cofresPorPlano.get(indicePlano),
+                                monstruosPorPlano.get(indicePlano),
+                                conSalida);
 
                         String planoJson = generador.generar(gson.toJson(params));
                         validador.validar(planoJson);

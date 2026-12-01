@@ -207,11 +207,18 @@ public class VentanaJuego {
             controlador.guardar();
             String nombre = JOptionPane.showInputDialog(frame,
                     "Nombre para el ranking:", "Jugador");
-            String top = controlador.registrarEnRanking(nombre);
+            String mensajeFinal = controlador.resultado();
+            if (nombre != null) {
+                String top = controlador.registrarEnRanking(nombre);
+                mensajeFinal += "\n\n" + top;
+            } else {
+                mensajeFinal += "\n\nNo se registro en el ranking.";
+            }
             JOptionPane.showMessageDialog(frame,
-                    controlador.resultado() + "\n\n" + top,
+                    mensajeFinal,
                     "Partida terminada", JOptionPane.INFORMATION_MESSAGE);
         }
+
         refrescar();
     }
 

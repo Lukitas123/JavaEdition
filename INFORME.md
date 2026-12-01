@@ -438,7 +438,30 @@ Si el programa se inicia con la ventana gráfica, el tablero se muestra en una v
      - **``Sprites:``** Dibujé los sprites en Krita y Paint sobre un lienzo de 64 × 64 tomando como referencia las dimensiones y los conceptos de la librería de imágenes de la cátedra. Están en `app/sprites/` y `VistaGrafica` los usa; el nombre de cada archivo es el nombre de la clase de la entidad o el del terreno. Existen algunas variantes animadas pero no están implementadas.
 
 
-### 6.6. Santi — Integración General, Programa Principal y Pruebas E2E
+### 6.6. Santiago Nuñez — Integración General, Programa Principal y Pruebas E2E
 - **Clases y tests a cargo:** Clase principal (`Main`/`App`), armado de partida desde configuración, integración de consola con modelo/vista/persistencia y pruebas de punta a punta.
 - **Explicación personal:**
+  - `MainV4`: **Punto de entrada**
+  
+    Si se ejecuta sin `--consola`, delega el modo gráfico a `VentanaJuego.mostrar(args)`.
+    Si se ejecuta con `--consola`, carga configuracion.json, arma catálogos, carga/crea partida, genera el mundo y corre el loop de consola.
+    En consola usa `VistaBmp` maneja comandos, guardado, puntaje y ranking.
+   - `VentanaJuego`:
+    Crea y conecta `Controlador`, `Visual`  y `VistaBmp`.
+    Configura teclas/botones para mover, esperar, usar objeto, guardar, cargar, ayuda, etc.
+    Al terminar la partida guarda, pide nombre para el ranking y muestra el resultado.
+   - `Controlador`:
+    Mantiene la `Mazmorra`, rutas de config/partida/ranking y el mensaje de estado.
+    ***Ejecuta acciones***: nueva partida, cargar, guardar, mover, esperar, usar objeto, ruta Dijkstra, inventario.
+    Genera la partida, calcula puntaje y registra el ranking.
+   - `Visual`: **JPanel que implementa Vista**
+    
+     Es el componente gráfico donde se dibuja la partida en la ventana.
+    Guarda el estado actual (plano, heroe, paso, spriteHeroe) y en paintComponent, delega el dibujo real a `VistaSprites.pintarEn(...)`.
+    `mostrarPartida(...)` actualiza estado y llama repaint().
+  - `VistaSprites`: **Motor de render con sprites**
+  
+    Dibuja terreno, marcas (entrada/salida/conexiones), cofres, monstruos, héroe y barra de energía sobre un Graphics2D.
+    Resuelve sprites desde app/Sprites, si falta un sprite, usa formas/colores de respaldo.
+    También puede exportar imágenes por paso (bmp/png) en salida/.
     

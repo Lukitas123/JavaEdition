@@ -11,7 +11,27 @@ import entidades.objetos.CatalogoObjetos;
 import generador.GeneradorDeLaberinto;
 import generador.GeneradorJavaEdition;
 import generador.ValidadorDePlanos;
-import modelo.*;
+import modelo.Agenda;
+import modelo.ColocadorDeConexiones;
+import modelo.Configuracion;
+import modelo.Conexion;
+import modelo.Costo;
+import modelo.Dificultad;
+import modelo.Direccion;
+import modelo.EntradaDeRanking;
+import modelo.EstadoPartida;
+import modelo.GrafoDelPlano;
+import modelo.Heroe;
+import modelo.Mazmorra;
+import modelo.Mundo;
+import modelo.ParametrosDeDificultad;
+import modelo.Plano;
+import modelo.Posicion;
+import modelo.Puntaje;
+import modelo.Ranking;
+import modelo.RepartidorDeEntidades;
+import modelo.Terreno;
+import modelo.Ubicacion;
 import persistencia.ConversorMazmorra;
 import persistencia.LectorConfiguracion;
 import persistencia.MazmorraGuardada;
@@ -19,7 +39,7 @@ import persistencia.PersistenciaMazmorra;
 import persistencia.PersistenciaRanking;
 import vista.Vista;
 import vista.VistaBmp;
-import vista.VistaSprites;
+
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,7 +49,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Scanner;
 
-public class MainV3 {
+public class MainV4 {
 
     static final String CONFIG_POR_DEFECTO = "configuracion.json";
     static final String CONFIG_ALTERNATIVO = "Configuracion.json";
@@ -47,12 +67,10 @@ public class MainV3 {
                                        Long semilla, int cofres, int monstruos, boolean conSalida) {
     }
 
-
     private record PlanoGenerado(Posicion entrada, Posicion salida, String[] plano) {
     }
 
     public static void main(String[] args) {
-        // Por defecto se abre la ventana Swing; --consola mantiene el modo anterior.
         if (!tiene(args, "--consola")) {
             VentanaJuego.mostrar(args);
             return;
@@ -108,14 +126,14 @@ public class MainV3 {
             partida = nuevaPartida(config, dificultad, catalogoCofres, catalogoMonstruos, objetos);
         }
 
-        // Norma del PDF: despues de cada paso se escribe un BMP en salida/.
-        // VistaBmp es la clase de GitHub; --sprites solo cambia el dibujo, no quita el BMP.
-        Vista vista = new VistaBmp(config.energiaInicial());
-        if (tiene(args, "--sprites")) {
-            vista = new VistaSprites(partida.getMundo());
-        }
+        VistaBmp registradorBmp = new VistaBmp(config.energiaInicial());
+        Vista vista = registradorBmp;
 
-        jugar(partida, costos, vista, teclado, rutaRanking, rutaPartida);
+        try {
+            jugar(partida, costos, vista, registradorBmp, true, teclado, rutaRanking, rutaPartida);
+        } finally {
+            // consola: no hay ventana gráfica que cerrar
+        }
     }
 
     // Armado
@@ -151,19 +169,21 @@ public class MainV3 {
                 Mundo mundo = new Mundo(parametros.tableros(), parametros.pisos());
                 int cantidadPlanos = parametros.tableros() * parametros.pisos();
 
-                Random azarReparto = randomDe(
-                        semillaDe(config.semilla(), 0, 0, intento));
+                Random azarReparto = randomDe(semillaDe(config.semilla(), 0, 0, intento));
 
-                List<Integer> cofresPorPlano = RepartidorDeEntidades.repartir(parametros.cofres(), cantidadPlanos, azarReparto);
-
-                List<Integer> monstruosPorPlano = RepartidorDeEntidades.repartir(parametros.monstruos(), cantidadPlanos, azarReparto);
+                List<Integer> cofresPorPlano = RepartidorDeEntidades.repartir(
+                        parametros.cofres(), cantidadPlanos, azarReparto);
+                List<Integer> monstruosPorPlano = RepartidorDeEntidades.repartir(
+                        parametros.monstruos(), cantidadPlanos, azarReparto);
 
                 for (int tablero = 1; tablero <= parametros.tableros(); tablero++) {
                     for (int piso = 1; piso <= parametros.pisos(); piso++) {
-                        int indicePlano = (tablero - 1) * parametros.pisos() + (piso - 1);
                         boolean conSalida = tablero == parametros.tableros()
                                 && piso == parametros.pisos();
                         Long semilla = semillaDe(config.semilla(), tablero, piso, intento);
+
+                        int indicePlano = (tablero - 1) * parametros.pisos() + (piso - 1);
+
                         ParametrosGenerador params = new ParametrosGenerador(
                                 VERSION_GENERADOR,
                                 dificultad.name(),
@@ -215,7 +235,6 @@ public class MainV3 {
             for (int c = 0; c < filas[f].length(); c++) {
                 Posicion posicion = new Posicion(f + 1, c + 1);
                 switch (filas[f].charAt(c)) {
-                    // Aqui se usan los catalogos: cada M y cada C se sortea entre TODOS los tipos.
                     case 'M' -> plano.agregarMonstruo(catalogoMonstruos.sortear(posicion, azar));
                     case 'C' -> plano.agregarCofre(catalogoCofres.sortear(posicion, azar));
                     default -> { }
@@ -225,10 +244,12 @@ public class MainV3 {
         return plano;
     }
 
-    //Loop
+    // Loop
 
     private static void jugar(Mazmorra partida, Costo costos, Vista vista,
+                              VistaBmp registradorBmp, boolean consola,
                               Scanner teclado, String rutaRanking, String rutaPartida) {
+        mostrar(partida, vista, registradorBmp, consola);
         while (!partida.estaTerminada()) {
             dibujar(partida);
             Heroe heroe = partida.getHeroe();
@@ -240,12 +261,12 @@ public class MainV3 {
                     + " | Puntaje: " + partida.calcularPuntaje().valor());
             System.out.print("> ");
 
-            if (!teclado.hasNextLine()) {
+            String comando = leerComando(vista, consola, teclado);
+            if (comando == null) {
                 guardar(partida, rutaPartida);
                 System.out.println("Se cerro la entrada. Partida guardada.");
                 return;
             }
-            String comando = teclado.nextLine().trim().toLowerCase();
 
             if (comando.equals("q") || comando.equals("salir")) {
                 guardar(partida, rutaPartida);
@@ -305,10 +326,7 @@ public class MainV3 {
                 }
             }
 
-            if (vista != null) {
-                vista.mostrarPartida(partida.planoActual(), heroe,
-                        partida.getAgenda().getPasoActual());
-            }
+            mostrar(partida, vista, registradorBmp, consola);
         }
 
         dibujar(partida);
@@ -321,7 +339,27 @@ public class MainV3 {
         registrarEnRanking(partida, puntaje, rutaRanking, teclado);
     }
 
-    //Acciones
+    private static String leerComando(Vista vista, boolean consola, Scanner teclado) {
+        if (!consola) {
+            char tecla = vista.leerTecla();
+            return tecla == ' ' ? "" : String.valueOf(tecla);
+        }
+        if (!teclado.hasNextLine()) {
+            return null;
+        }
+        return teclado.nextLine().trim().toLowerCase();
+    }
+
+    private static void mostrar(Mazmorra partida, Vista vista, VistaBmp registradorBmp, boolean consola) {
+        Heroe heroe = partida.getHeroe();
+        int paso = partida.getAgenda().getPasoActual();
+        vista.mostrarPartida(partida.planoActual(), heroe, paso);
+        if (!consola) {
+            registradorBmp.mostrarPartida(partida.planoActual(), heroe, paso);
+        }
+    }
+
+    // Acciones
 
     private static void mostrarRuta(Mazmorra partida, Costo costos) {
         Plano plano = partida.planoActual();
@@ -440,12 +478,8 @@ public class MainV3 {
         }
     }
 
-    //Consola
+    // Consola
 
-    /**
-     * H = heroe, M = Errante, F = Fantasma, Z = Cazador, G = Congelador,
-     * D = Dormilon, C = cofre, S = salida, E = entrada, X = escalera, + = pasillo.
-     */
     private static void dibujar(Mazmorra partida) {
         Mundo mundo = partida.getMundo();
         Heroe heroe = partida.getHeroe();
@@ -575,7 +609,6 @@ public class MainV3 {
         return encontrada != null ? encontrada.toString() : CONFIG_POR_DEFECTO;
     }
 
-    //busac el archivo
     private static Path buscarHaciaArriba(String... nombres) {
         Path directorio = Path.of("").toAbsolutePath();
         while (directorio != null) {

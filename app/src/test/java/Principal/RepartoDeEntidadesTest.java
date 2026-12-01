@@ -38,7 +38,7 @@ class RepartoDeEntidadesTest {
         for (Dificultad dificultad : Dificultad.values()) {
             Random azar = new Random(config.semilla());
 
-            Mazmorra consola = MainV3.nuevaPartida(
+            Mazmorra consola = MainV4.nuevaPartida(
                     config,
                     dificultad,
                     CatalogosEntidades.cofres(config.entidades()),

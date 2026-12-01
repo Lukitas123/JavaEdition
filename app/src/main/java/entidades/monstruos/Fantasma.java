@@ -124,4 +124,9 @@ public class Fantasma extends Monstruo{
     public void importarEstado(String estado) {
         moverEsteTurno = Boolean.parseBoolean(estado);
     }
+    @Override
+    public String getTipo() {
+        return "Fantasma";
+    }
+
 }

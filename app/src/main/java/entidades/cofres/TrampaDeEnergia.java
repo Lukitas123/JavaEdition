@@ -28,4 +28,9 @@ public class TrampaDeEnergia extends Cofre{
     public int getDanio() {
         return danio;
     }
+
+    @Override
+    public String getTipo() {
+        return "TrampaDeEnergia";
+    }
 }

@@ -51,4 +51,9 @@ public class Cazador extends Monstruo{
         daniarAlHeroe(heroe, danio);
         volverAlInicio();
     }
+    @Override
+    public String getTipo() {
+        return "Cazador";
+    }
+
 }

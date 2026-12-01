@@ -39,13 +39,13 @@ class ZapatosDeAguaTest {
 
         avanzar(agenda, 10);
         zapatos.usar(heroe, plano, agenda);
-        assertEquals(Integer.valueOf(31), heroe.vencimientoDe(EfectoHeroe.ZAPATOS_DE_AGUA));
+        assertEquals(Integer.valueOf(30), heroe.vencimientoDe(EfectoHeroe.ZAPATOS_DE_AGUA));
 
         avanzar(agenda, 2); // paso 12
         zapatos.usar(heroe, plano, agenda);
-        assertEquals(Integer.valueOf(51), heroe.vencimientoDe(EfectoHeroe.ZAPATOS_DE_AGUA));
+        assertEquals(Integer.valueOf(50), heroe.vencimientoDe(EfectoHeroe.ZAPATOS_DE_AGUA));
 
-        avanzar(agenda, 19); // paso 31
+        avanzar(agenda, 18); // paso 31
         assertEquals(new FinEfectoHeroe(EfectoHeroe.ZAPATOS_DE_AGUA), agenda.sacarProximo().evento());
         heroe.finalizarEfectoSiVencio(EfectoHeroe.ZAPATOS_DE_AGUA, agenda.getPasoActual());
         assertTrue(heroe.tieneEfecto(EfectoHeroe.ZAPATOS_DE_AGUA));

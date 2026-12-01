@@ -104,21 +104,31 @@ public class MotorDeJuego {
         if (idObjeto == null || idObjeto.isBlank()) {
             throw new IllegalArgumentException("El id del objeto no puede ser null ni vacio");
         }
+
         Heroe heroe = partida.getHeroe();
         if (!heroe.tieneObjeto(idObjeto)) {
             return false;
         }
 
         Objeto objeto = partida.getObjetos().obtener(idObjeto);
-        ResultadoUso resultado = objeto.usar(heroe, partida.planoActual(), partida.getAgenda());
-        if (!resultado.seConsume()) {
+        if (!objeto.puedeUsarse(heroe, partida.planoActual(), partida.getAgenda())) {
             return false;
         }
 
-        heroe.quitarObjeto(idObjeto);
         comenzarPaso(partida);
+
+        ResultadoUso resultado = objeto.usar(heroe, partida.planoActual(), partida.getAgenda());
+
+        if (resultado == null || !resultado.seConsume()) {
+            throw new IllegalStateException("El objeto autorizado no pudo usarse: " + idObjeto);
+        }
+
+        heroe.quitarObjeto(idObjeto);
+
         String detalle = resultado.mensaje() == null ? "" : ": " + resultado.mensaje();
+
         partida.getLog().registrar(partida.getAgenda().getPasoActual(), "Heroe usa " + idObjeto + detalle);
+
         moverMonstruos(partida);
         verificarDerrota(partida);
         return true;

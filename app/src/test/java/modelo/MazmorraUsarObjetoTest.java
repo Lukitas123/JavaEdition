@@ -33,6 +33,11 @@ class MazmorraUsarObjetoTest {
         public void alcanzarAlHeroe(Heroe heroe, Agenda agenda) {
             daniarAlHeroe(heroe, 30);
         }
+        @Override
+        public String getTipo() {
+            return "monstruo_de_prueba";
+        }
+
     }
 
     /** Arma un plano desde cadenas, la E es la entrada y la S, si hay, la salida */
@@ -353,4 +358,21 @@ class MazmorraUsarObjetoTest {
 
         assertEquals(EstadoPartida.PERDIDA, mazmorra.getEstado());
     }
+
+    @Test
+    void ejecutaLosEventosAntesDeAplicarElObjeto() {
+        Mazmorra mazmorra = partida(abierto(), 50);
+        mazmorra.getHeroe().agregarObjeto(PocionDeEnergia.id);
+        int[] energiaObservada = {-1};
+
+        mazmorra.getAgenda().programar(1, partida ->
+                energiaObservada[0] = partida.getHeroe().getEnergia());
+
+        assertTrue(mazmorra.usarObjeto(PocionDeEnergia.id));
+
+        assertEquals(50, energiaObservada[0]);
+        assertEquals(80, mazmorra.getHeroe().getEnergia());
+        assertEquals(1, mazmorra.getAgenda().getPasoActual());
+    }
+
 }

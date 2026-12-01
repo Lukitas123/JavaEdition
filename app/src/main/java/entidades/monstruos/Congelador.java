@@ -38,4 +38,9 @@ public class Congelador extends Errante{
 
         volverAlInicio();
     }
+    @Override
+    public String getTipo() {
+        return "Congelador";
+    }
+
 }

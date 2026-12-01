@@ -8,4 +8,8 @@ public class CofreDeSueno extends CofreDeObjeto{
     public CofreDeSueno(Posicion posicion){
         super(posicion, Sueno.ID_OBJETO);
     }
+    @Override
+    public String getTipo() {
+        return "CofreDeSueno";
+    }
 }

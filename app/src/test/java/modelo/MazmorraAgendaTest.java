@@ -136,9 +136,12 @@ class MazmorraAgendaTest {
         Cazador cazador = new Cazador(new Posicion(2, 5), new Costo(1, 3, 8),30);
         plano.agregarMonstruo(cazador);
 
-        new Sueno(7).usar(mazmorra.getHeroe(), plano, mazmorra.getAgenda());
+        mazmorra.getObjetos().registrar(Sueno.ID_OBJETO, new Sueno(7));
+        mazmorra.getHeroe().agregarObjeto(Sueno.ID_OBJETO);
 
-        for (int i = 0; i < 7; i++) {
+        assertTrue(mazmorra.usarObjeto(Sueno.ID_OBJETO));
+
+        for (int i = 0; i < 6; i++) {
             mazmorra.esperar();
         }
         assertTrue(plano.getEfectos().monstruosDormidos());

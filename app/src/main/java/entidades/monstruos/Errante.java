@@ -76,4 +76,9 @@ public class Errante extends Monstruo{
         int indice = random.nextInt(vecinos.size());
         return vecinos.get(indice);
     }
+    @Override
+    public String getTipo() {
+        return "Errante";
+    }
+
 }

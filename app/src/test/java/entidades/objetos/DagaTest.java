@@ -75,4 +75,33 @@ class DagaTest {
         assertTrue(plano.monstruoEn(new Posicion(1, 2)) == arriba
                 || plano.monstruoEn(new Posicion(2, 3)) == derecha);
     }
+
+    @Test
+    void consultarDisponibilidadNoEliminaMonstruosNiAvanzaLaAgenda() {
+        Errante monstruo =
+                new Errante(new Posicion(2, 3), new Random(1), 30);
+        plano.agregarMonstruo(monstruo);
+        Daga daga = new Daga(new Random(1));
+
+        assertTrue(daga.puedeUsarse(heroe, plano, agenda));
+
+        assertEquals(1, plano.getMonstruos().size());
+        assertSame(monstruo, plano.monstruoEn(new Posicion(2, 3)));
+        assertEquals(0, agenda.getPasoActual());
+        assertEquals(0, agenda.cantidadDeEventos());
+    }
+
+    @Test
+    void noEstaDisponibleSinUnMonstruoOrtogonalmenteAdyacente() {
+        Daga daga = new Daga(new Random(1));
+
+        assertFalse(daga.puedeUsarse(heroe, plano, agenda));
+
+        Errante diagonal =
+                new Errante(new Posicion(3, 3), new Random(1), 30);
+        plano.agregarMonstruo(diagonal);
+
+        assertFalse(daga.puedeUsarse(heroe, plano, agenda));
+        assertSame(diagonal, plano.monstruoEn(new Posicion(3, 3)));
+    }
 }

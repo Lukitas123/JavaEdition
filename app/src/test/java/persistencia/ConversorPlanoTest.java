@@ -142,7 +142,7 @@ public class ConversorPlanoTest {
         assertInstanceOf(CofreDeSueno.class,
                 restaurado.cofreEn(new Posicion(3, 2)));
         assertTrue(restaurado.getEfectos().monstruosDormidos());
-        assertEquals(Integer.valueOf(18), restaurado.getEfectos().getFinSuenoMonstruos());
+        assertEquals(Integer.valueOf(17), restaurado.getEfectos().getFinSuenoMonstruos());
     }
     @Test
     void conservaPuenteYTerrenosAlGuardarYCargar() {

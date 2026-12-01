@@ -49,7 +49,7 @@ public class EfectosPlano {
             throw new IllegalArgumentException("Paso o duracion invalidos");
         }
 
-        int primerPasoLibre = pasoActual + 1;
+        int primerPasoLibre = pasoActual;
         if (finSuenoMonstruos != null) {
             primerPasoLibre = Math.max(primerPasoLibre, finSuenoMonstruos);
         }

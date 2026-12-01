@@ -7,9 +7,11 @@ import java.util.Random;
 
 import entidades.cofres.TrampaDeEnergia;
 import entidades.monstruos.Congelador;
+import entidades.monstruos.Errante;
 import entidades.monstruos.Monstruo;
 import modelo.*;
 import org.junit.jupiter.api.Test;
+import persistencia.ConversorEntidades;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -115,6 +117,18 @@ class CatalogoTest {
 
         }
 
+    @Test
+    void guardarSubclasesConservaLosIdentificadoresDelCatalogo() {
+        Posicion posicion = new Posicion(2, 2);
+
+        Errante monstruo = new Errante(posicion, new Random(1), 30) {};
+        CofreDePuntos cofre = new CofreDePuntos(posicion) {};
+
+        assertEquals("Errante",
+                ConversorEntidades.monstruoAGuardado(monstruo).tipo());
+        assertEquals("CofreDePuntos",
+                ConversorEntidades.cofreAGuardado(cofre).tipo());
+    }
     private record DatosTrampa(Posicion posicion, int danio) {}
 
 }

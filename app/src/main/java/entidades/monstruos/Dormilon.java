@@ -81,4 +81,9 @@ public class Dormilon extends Cazador{
     public boolean estaDormido() {
         return !estaDespierto();
     }
+    @Override
+    public String getTipo() {
+        return "Dormilon";
+    }
+
 }

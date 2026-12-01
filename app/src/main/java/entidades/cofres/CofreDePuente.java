@@ -25,4 +25,8 @@ public class CofreDePuente extends Cofre{
         agenda.programar(vencimiento - pasoActual,
                 new FinPuente(ubicacion.tablero(), ubicacion.piso()));
     }
+    @Override
+    public String getTipo() {
+        return "CofreDePuente";
+    }
 }

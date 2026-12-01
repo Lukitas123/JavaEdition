@@ -8,4 +8,8 @@ public class CofreDeEscudo extends CofreDeObjeto{
     public CofreDeEscudo(Posicion posicion){
         super(posicion, Escudo.ID_OBJETO);
     }
+    @Override
+    public String getTipo() {
+        return "CofreDeEscudo";
+    }
 }

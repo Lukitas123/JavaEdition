@@ -217,12 +217,13 @@ classDiagram
 | **`Errante`** | Elige al azar una celda vecina transitable. | Quita 30 de energía (respetando escudo) y vuelve a su posición inicial. |
 | **`Cazador`** | Avanza 1 celda por el camino de menor costo de energía hacia el héroe usando Dijkstra (`GrafoDelPlano`). | Quita 30 de energía y vuelve a su posición inicial. |
 | **`Fantasma`** | Se mueve cada 2 turnos (`moverEsteTurno`), pero puede atravesar paredes dentro de los límites del plano. | Quita 30 de energía y vuelve a su posición inicial. |
-| **`Congelador`** | Se mueve al azar por celdas vecinas transitables. | Quita 15 de energía, inmoviliza al héroe por `N` turnos en la `Agenda` y vuelve al inicio. |
-| **`Dormilon`** | Permanece dormido hasta que el héroe entra a distancia Manhattan $\le 3$; al despertar persigue con Dijkstra. | Quita 30 de energía, vuelve a su posición inicial y vuelve a dormirse. |
+| **`Congelador`** | Se mueve al azar por celdas vecinas transitables. | Inmoviliza al héroe durante la cantidad de pasos configurada en `duracionCongelador`, agenda el vencimiento del efecto y vuelve a su posición inicial. No quita energía. |
+| **`Dormilon`** | Al detectar al héroe a distancia Manhattan menor o igual a 3, agenda su despertar para el paso siguiente. Una vez despierto, persigue con Dijkstra. | Aplica el daño configurado (30 por defecto), respetando el escudo, y vuelve a su posición inicial. Conserva su estado despierto. |
 
 ### 2.3. Jerarquía Polimórfica de Cofres (10 Tipos) y Objetos
 
-`Cofre` define el método plantilla `abrir(Plano, Heroe, Agenda)` que marca el cofre como abierto, contabiliza el cofre para el puntaje si corresponde y delega el comportamiento específico en `aplicarEfecto(Plano, Heroe, Agenda)`. Los cofres que entregan ítems heredan de la subclase intermedia `CofreDeObjeto`.
+
+`Cofre` define el método plantilla `abrir(Heroe, Plano, Agenda)`: comprueba que el cofre pertenezca al plano y no esté abierto, delega el efecto en `aplicarEfecto(Heroe, Plano, Agenda)`, lo marca como abierto, registra una apertura para el puntaje y lo retira del plano. Todos los tipos, incluidas las trampas, contabilizan una apertura. Los cofres que entregan objetos heredan de la clase intermedia `CofreDeObjeto`.
 
 ```mermaid
 classDiagram
@@ -230,25 +231,24 @@ classDiagram
         <<abstract>>
         -Posicion posicion
         -boolean abierto
-        +abrir(Plano, Heroe, Agenda)
-        #aplicarEfecto(Plano, Heroe, Agenda)*
-        #sumaCofreAbierto() boolean
+        +abrir(Heroe, Plano, Agenda)
+        #aplicarEfecto(Heroe, Plano, Agenda)*
     }
 
     class CofreDeObjeto {
         <<abstract>>
         -String idObjeto
-        #aplicarEfecto(Plano, Heroe, Agenda)
+        #aplicarEfecto(Heroe, Plano, Agenda)
     }
 
     Cofre <|-- CofreDePuntos
-    Cofre <|-- CofreDePocion
     Cofre <|-- CofreDePuente
-    Cofre <|-- CofreDeSueno
     Cofre <|-- TrampaDeEnergia
     Cofre <|-- TrampaDeLava
     Cofre <|-- CofreDeObjeto
 
+    CofreDeObjeto <|-- CofreDePocion
+    CofreDeObjeto <|-- CofreDeSueno
     CofreDeObjeto <|-- CofreZapatosDeAgua
     CofreDeObjeto <|-- CofreDeDaga
     CofreDeObjeto <|-- CofreDeEscudo
@@ -257,16 +257,13 @@ classDiagram
 
 | Tipo de Cofre | Categoría | Efecto al Abrirse / Usarse |
 | :--- | :--- | :--- |
-| **`CofreDePuntos`** | Puntos | Suma 1 cofre abierto (+100 pts en la fórmula de puntaje). |
-| **`CofreDePocion`** | Curación | Recupera energía inmediatamente al héroe. |
-| **`CofreZapatosDeAgua`** | Objeto / Temporal / Terreno | Guarda `zapatos_de_agua` en el inventario; al usarse, durante 20 pasos el agua cuesta como piso. |
-| **`CofreDeEscudo`** | Objeto / Temporal | Guarda `escudo`; al usarse, protege al héroe del daño de monstruos durante su duración programada en la `Agenda`. |
-| **`CofreDeDaga`** | Objeto / Combate | Guarda `daga`; al usarse, desactiva monstruos cercanos y programa su reactivación en la `Agenda`. |
-| **`CofreDeBrujula`** | Objeto / Orientación | Guarda `brujula`; indica la dirección hacia la salida o conexión del plano. |
-| **`CofreDeSueno`** | Temporal / Monstruos | Duerme temporalmente a todos los monstruos del plano actual y agenda su despertar. |
-| **`CofreDePuente`** | Temporal / Terreno | Convierte celdas de agua/lava cercanas en piso transitable durante 15 pasos y agenda su restauración. |
-| **`TrampaDeEnergia`** | Trampa | Resta energía al héroe al abrirlo (no suma como cofre de premio). |
-| **`TrampaDeLava`** | Trampa / Temporal / Terreno | Convierte celdas vecinas de piso en lava temporalmente y agenda su restauración. |
+| **`CofreDePocion`** | Objeto / Curación | Guarda `pocion_energia` en el inventario. Al usarla, recupera la energía configurada en `energiaPocion`. |
+| **`CofreZapatosDeAgua`** | Objeto / Temporal / Terreno | Guarda `zapatos_agua` en el inventario. Al usarlos, el agua cuesta como piso durante la duración configurada en `duracionZapatosAgua` (20 pasos por defecto), con vencimiento programado en la agenda. |
+| **`CofreDeBrujula`** | Objeto / Orientación | Guarda `brujula` en el inventario. Al usarla, indica la orientación relativa de la salida si está en el plano actual; de lo contrario, informa que está en otro plano. No indica conexiones ni calcula un camino. |
+| **`CofreDeSueno`** | Objeto / Temporal / Monstruos | Guarda `sueno` en el inventario. Al usarlo, impide actuar a todos los monstruos del plano actual durante la duración configurada en `duracionSueno` y agenda el fin del efecto. |
+| **`CofreDePuente`** | Temporal / Terreno | Al abrirse, hace que todas las celdas de agua y lava del terreno base del plano se comporten temporalmente como piso. Cancela la lava temporal activa y agenda el fin del puente según `duracionPuente`. |
+| **`TrampaDeEnergia`** | Trampa | Al abrirse, resta la energía configurada en `danioTrampaEnergia`. Como los demás cofres, suma una apertura para el puntaje y desaparece del plano. |
+| **`TrampaDeLava`** | Trampa / Temporal / Terreno | Al abrirse, convierte temporalmente en lava las celdas vecinas transitables, no solamente las de piso, y agenda el fin del efecto según `duracionLava`. |
 
 ---
 

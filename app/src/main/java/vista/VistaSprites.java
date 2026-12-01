@@ -116,7 +116,7 @@ public class VistaSprites implements Vista {
         guardar(imagen, numeroPaso);
     }
 
-    /** La GUI no lee teclas desde la vista: usa KeyBindings en VentanaJuego. */
+
     @Override
     public char leerTecla() {
         return ' ';
@@ -128,9 +128,8 @@ public class VistaSprites implements Vista {
     }
 
     /**
-     * Dibuja el estado directamente en un Graphics2D. Lo usa VistaSwing para pintar
-     * un JPanel sin escribir archivos. El sprite se recibe calculado para que
-     * multiple repaints no cambien la animacion.
+     * Dibuja el estado directamente en un Graphics2D. Lo usa Visual para pintar
+     * un JPanel sin escribir archivos.
      */
     public void pintarEn(Graphics2D g, Plano plano, Heroe heroe, int numeroPaso,
                          int ancho, String spriteHeroe) {
@@ -148,7 +147,7 @@ public class VistaSprites implements Vista {
         dibujarBarraEnergia(g, heroe, plano, numeroPaso, ancho);
     }
 
-    // ---------- Dibujo ----------
+    // Dibujo
 
     private void dibujarTerreno(Graphics2D g, Plano plano) {
         for (int fila = 1; fila <= plano.getFilas(); fila++) {
@@ -277,7 +276,7 @@ public class VistaSprites implements Vista {
         }
     }
 
-    /** Elige frente / perfil derecho / perfil izquierdo segun el ultimo movimiento. */
+    /** Elige frente / perfil derecho / perfil izquierdo según el último movimiento. */
     private String spriteHeroeDe(Posicion actual, int numeroPaso) {
         String lado = "frente";
         if (ultimaPosicionHeroe != null) {
@@ -445,14 +444,14 @@ public class VistaSprites implements Vista {
                 case "fantasma_1.png", "fantasma_2.png" -> nombres.add("Fantasma.png");
                 default -> { }
             }
-            // Generic: monstruo/X.png -> X.png capitalized maybe not worth; keep simple
+
             nombres.add(base);
         }
 
         if (nombre.startsWith("Cofres/")) {
-            String base = nombre.substring("Cofres/".length()); // e.g. cofre_comun_cerrado.png
+            String base = nombre.substring("Cofres/".length());
             if (base.startsWith("cofre_comun_")) {
-                String suf = base.substring("cofre_comun_".length()); // cerrado.png/abierto.png
+                String suf = base.substring("cofre_comun_".length());
                 if (suf.equals("cerrado.png")) {
                     nombres.add("CofreDePuntos.png");
                 } else if (suf.equals("abierto.png")) {
@@ -469,7 +468,7 @@ public class VistaSprites implements Vista {
                     nombres.add(tipo + ".png");
                     nombres.add(capitalizar(tipo) + ".png");
                 }
-                // aliases para layout nuevo de Sprites
+
                 switch (tipo) {
                     case "trampa_de_energia" -> {
                         nombres.add(abierto ? "Cofres_Abiertos/trampa_de_energia_abierto.png" : "TrampaDeEnergia.png");

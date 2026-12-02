@@ -69,13 +69,16 @@ public class VentanaJuego {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLayout(new BorderLayout(6, 6));
 
-        tablero = new Visual(null, 45);
-        JScrollPane scrollTablero = new JScrollPane(tablero);
+        tablero = new Visual(null, 25);
+        JScrollPane scrollTablero = new JScrollPane(tablero,
+                javax.swing.ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
+                javax.swing.ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollTablero.setPreferredSize(new java.awt.Dimension(800, 500));
         frame.add(scrollTablero, BorderLayout.CENTER);
 
-        estado = new JTextArea(5, 34);
+        estado = new JTextArea(2, 34);
         estado.setEditable(false);
-        estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 19));
+        estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 15));
         estado.setBorder(BorderFactory.createTitledBorder("Estado"));
         frame.add(estado, BorderLayout.NORTH);
 
@@ -114,6 +117,7 @@ public class VentanaJuego {
         enlazarTeclas();
         frame.pack();
         frame.setLocationRelativeTo(null);
+        frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
 
         if (!iniciar()) {
             controlador.cerrarSonido();
@@ -247,11 +251,11 @@ public class VentanaJuego {
             Puntaje puntaje = controlador.getPuntaje();
             estado.setText("Tablero " + heroe.getUbicacion().tablero()
                     + " | Piso " + heroe.getUbicacion().piso()
+                    + " | Dificultad: " + controlador.getPartida().getDificultad()
                     + "\nEnergía: " + heroe.getEnergia()
                     + " | Cofres: " + heroe.getCofresAbiertos()
-                    + "\nPasos: " + paso
-                    + " | Dificultad: " + controlador.getPartida().getDificultad()
-                    + (puntaje == null ? "" : "\nPuntaje: " + puntaje.valor()));
+                    + " | Pasos: " + paso
+                    + (puntaje == null ? "" : " | Puntaje: " + puntaje.valor()));
             actualizarObjetos(heroe);
         } else {
             estado.setText("Sin partida.");

@@ -46,4 +46,8 @@ Dado que estamos aprendiendo POO, Interfaces y Herencias, así se dividen físic
   *⚠️ REGLA DE ORO: La vista jamás altera la vida del héroe, solo la muestra.*
 
 - `persistencia/` **(Archivos externos)**
-  Acá van los administradores de archivos del disco duro: `LectorDeConfiguracion.java` (que lee los .json y arma objetos), y el del ranking. 
+  Acá van los administradores de archivos del disco duro: `LectorDeConfiguracion.java` (que lee los .json y arma objetos), y el del ranking.
+
+- `sonido/` **(Sonido del juego)**
+  La interfaz `Sonido` (un método por evento: paso, agua, lava, cofre, golpe, escalera, objeto, victoria, derrota y música), `SonidoDelJuego` (reproduce los MP3 con `librerias/ReproductorDeSonido` de la cátedra), `SinSonido` (no hace nada) y `DetectorDeSonidos` (decide qué suena comparando la partida antes y después de cada acción). Los archivos `.mp3` están en `app/sonidos/`. Con `--sin-sonido` se juega en silencio.
+  *⚠️ REGLA DE ORO: igual que la vista, el modelo no conoce el sonido. El sonido se dispara desde `Principal/`.* 

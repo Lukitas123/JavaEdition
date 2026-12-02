@@ -316,6 +316,8 @@ El BMP guarda cada píxel sin comprimir, de forma similar a como WAV guarda cada
 
 Sí, se implementó la ventana gráfica como una segunda implementación de la interfaz `Vista`: `VistaGrafica`, que usa `JuegoVisual` de la librería de la cátedra. Ninguna clase del modelo importa `ImageIO`, Swing ni `JuegoVisual`, y alcanza con cambiar una línea del programa principal para elegir `VistaGrafica` en vez de `VistaBmp`. Lo único que hubo que sumar fue un método de consulta, `estaDormido()`, en `Monstruo` y `Dormilon`, para que la vista pueda mostrar el sprite del monstruo dormido sin conocer la clase concreta pero esto no cambia el comportamiento de ninguna regla. Si la ventana pudiera mostrarse a partir de lo que ya exponía el modelo, ese método no habría hecho falta, así que lo anotamos como un acoplamiento menor.
 
+El sonido también se agregó sin tocar el modelo. El paquete `sonido` tiene una interfaz `Sonido` con un método por evento del juego (paso, agua, lava, cofre, golpe, escalera, objeto, victoria y derrota) y dos implementaciones: `SonidoDelJuego`, que reproduce los MP3 con `ReproductorDeSonido` de la cátedra, y `SinSonido`, que no hace nada. Como el modelo no avisa qué pasó en cada paso, `DetectorDeSonidos` compara una "foto" de la partida antes y después de cada acción (energía, cofres abiertos, objetos, ubicación y estado) usando solo métodos de consulta que ya existían. El programa principal envuelve cada acción entre `detector.antes(...)` y `detector.despues(...)`. Ninguna clase de `modelo/` ni de `entidades/` importa algo de sonido.
+
 ---
 
 ## 4. Manual de Usuario
@@ -371,6 +373,24 @@ Tras cada paso válido, se exporta automáticamente la imagen del turno en `sali
 #### Ventana gráfica
 Si el programa se inicia con la ventana gráfica, el tablero se muestra en una ventana en vez de escribirse en archivos BMP. Las flechas o las teclas W A S D mueven al héroe; Espacio espera; Enter usa un objeto; Retroceso (o Z) guarda la partida; Escape o cerrar la ventana termina la partida. Abajo se ve la energía y el número de paso. Las imágenes del juego están en la carpeta `sprites`: si falta alguna, esa pieza se dibuja con un color. 
 
+### 4.4. Sonido
+El juego tiene música de fondo y efectos de sonido, tanto en la consola como en la ventana:
+
+| Qué pasa en la partida | Qué suena |
+|---|---|
+| El héroe camina sobre piso | `paso.mp3` |
+| Entra al agua / a la lava | `agua.mp3` / `lava.mp3` |
+| Abre un cofre (también una trampa) | `cofre.mp3` |
+| Lo alcanza un monstruo o pierde energía de más | `golpe.mp3` |
+| Usa una escalera o un pasillo | `escalera.mp3` |
+| Usa un objeto del inventario | `objeto.mp3` |
+| Gana / pierde la partida | `victoria.mp3` / `derrota.mp3` |
+| Durante toda la partida, en bucle | `musica.mp3` |
+
+- Los archivos están en `app/sonidos/`, al lado de `configuracion.json`.
+- Para jugar en silencio se agrega la opción `--sin-sonido` (por ejemplo `--consola --sin-sonido`).
+- Si la computadora no tiene audio o falta la carpeta, el juego avisa por consola y sigue en silencio. Si falta un solo archivo, solo ese evento queda mudo.
+
 ---
 
 ## 5. Manual del Programador
@@ -387,6 +407,9 @@ Si el programa se inicia con la ventana gráfica, el tablero se muestra en una v
 - `persistencia/`: Lectura de `configuracion.json` (`LectorConfiguracion`), guardado/carga del ranking (`PersistenciaRanking`) y serialización completa de la partida (`PersistenciaMazmorra`, conversores y records `...Guardado`).
 - `vista/`: Interfaz `Vista` e implementación `VistaBmp` y `VistaGrafica`
 - `sprites`: imagenes en formato `.png`
+- `sonido/`: interfaz `Sonido` (un método por evento del juego), `SonidoDelJuego` (suena con los MP3), `SinSonido` (silencio) y `DetectorDeSonidos` (decide qué sonido corresponde comparando la partida antes y después de cada acción).
+- `librerias/ReproductorDeSonido`: librería de sonido de la cátedra, copiada sin cambios salvo el paquete. Para leer MP3 necesita la dependencia `mp3spi` declarada en `app/build.gradle`.
+- `app/sonidos/`: archivos `.mp3` de los efectos y la música.
 
 ### 5.2. Cómo extender el juego con un nuevo Monstruo o Cofre
 1. **Crear la subclase:**
@@ -397,6 +420,21 @@ Si el programa se inicia con la ventana gráfica, el tablero se muestra en una v
 3. **Crear su test unitario** en `app/src/test/java/entidades/`.
 
 4. **Ponerle imagen a un tipo nuevo:** copiar un PNG a `app/sprites/` con el nombre exacto de la clase (`NombreDeLaClase.png`). No hay que tocar código: `VistaGrafica` busca ese archivo y, si no lo encuentra, dibuja un círculo de color.
+
+### 5.3. Cómo funciona y cómo extender el sonido
+- **Flujo:** al iniciar, `SonidoDelJuego.crear(carpeta)` carga cada efecto una sola vez. Si no hay audio o no existe la carpeta devuelve un `SinSonido`, así el resto del código nunca pregunta si hay sonido. En cada acción del jugador el programa principal hace:
+  ```java
+  detector.antes(partida);
+  partida.moverHeroe(direccion);   // o esperar(), o usarObjeto(id)
+  detector.despues(partida);       // suena lo que corresponda
+  ```
+- **Prioridad:** suena un solo efecto por acción. Primero victoria/derrota, después cofre, escalera, objeto, golpe y por último el terreno (agua, lava o paso). Si la acción no fue válida, no suena nada.
+- **Agregar un sonido nuevo:**
+  1. Copiar el `.mp3` a `app/sonidos/`.
+  2. Agregar su nombre como constante en `SonidoDelJuego` y sumarlo al arreglo `EFECTOS`.
+  3. Declarar el método en la interfaz `Sonido` e implementarlo en `SonidoDelJuego`, en `SinSonido` y en el `SonidoDePrueba` de los tests.
+  4. Agregar la regla que lo dispara en `DetectorDeSonidos` y un test en `DetectorDeSonidosTest`.
+- **Tests:** `DetectorDeSonidosTest` juega partidas chicas con el modelo real y un `SonidoDePrueba` que anota qué se pidió, así se prueba sin parlantes. `SonidoDelJuegoTest` verifica que el sonido nunca rompa el juego (carpeta inexistente, archivos faltantes, sin audio).
 
 ---
 
@@ -419,8 +457,9 @@ Si el programa se inicia con la ventana gráfica, el tablero se muestra en una v
 - **`Puntaje`, `Ranking` y Tests:** Desarrollé el cálculo de puntaje según la regla 9 y el historial ordenado en `Ranking`, junto con los tests unitarios de todas estas clases (movimientos, costos de terreno, conexiones entre planos, ejecución de eventos y condiciones de victoria y derrota).
 
 ### 6.3. Franco — Estructuras de Datos Genéricas
-- **Clases y tests a cargo:** `Lista<T>`, `Pila<T>`, `Cola<T>`, `ColaDePrioridad<T>`, `TablaHash<K, V>`, `ArbolAVL<T>`, `GrafoConPesos<T>` y sus tests unitarios.
+- **Clases y tests a cargo:** `Lista<T>`, `Pila<T>`, `Cola<T>`, `ColaDePrioridad<T>`, `TablaHash<K, V>`, `ArbolAVL<T>`, `GrafoConPesos<T>` y sus tests unitarios. Sonido del juego: paquete `sonido` (`Sonido`, `SinSonido`, `SonidoDelJuego`, `DetectorDeSonidos`), incorporación de `ReproductorDeSonido` y sus tests.
 - **Explicación personal:**
+  - **Sonido:** Incorporé la librería de sonido de la cátedra y armé el paquete `sonido` siguiendo el mismo patrón que `Vista`: una interfaz con los eventos del juego y dos implementaciones, una real y una silenciosa. Para no modificar el modelo, `DetectorDeSonidos` compara la partida antes y después de cada acción y elige el sonido. La integración en `MainV4`, `Controlador` y `VentanaJuego` se limita a crear el sonido, envolver las acciones y cerrarlo al salir.
 
 ### 6.4. Sofía Toledo — Monstruos, Cofres, Objetos y Catálogo Polimórfico
 - **Clases y tests a cargo:** `Monstruo` (y sus 5 subclases), `Cofre` y `CofreDeObjeto` (y sus 10 subclases), `Objeto` (y sus implementaciones), `Catalogo<T>`, `CatalogosEntidades` y sus tests unitarios.

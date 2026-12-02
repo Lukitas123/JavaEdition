@@ -23,7 +23,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'App'
+    mainClass = 'Principal.MainV4'
 }
 
 test {

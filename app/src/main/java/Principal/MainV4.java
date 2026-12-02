@@ -37,6 +37,10 @@ import persistencia.LectorConfiguracion;
 import persistencia.MazmorraGuardada;
 import persistencia.PersistenciaMazmorra;
 import persistencia.PersistenciaRanking;
+import sonido.DetectorDeSonidos;
+import sonido.SinSonido;
+import sonido.Sonido;
+import sonido.SonidoDelJuego;
 import vista.Vista;
 import vista.VistaBmp;
 
@@ -55,6 +59,8 @@ public class MainV4 {
     static final String CONFIG_ALTERNATIVO = "Configuracion.json";
     static final String RANKING_POR_DEFECTO = "ranking.json";
     static final String PARTIDA_POR_DEFECTO = "partida.json";
+    /** Carpeta de los sonidos, al lado de configuracion.json. */
+    static final String SONIDOS_POR_DEFECTO = "sonidos";
     private static final int VERSION_GENERADOR = 1;
     private static final int INTENTOS_DE_GENERACION = 8;
 
@@ -129,10 +135,17 @@ public class MainV4 {
         VistaBmp registradorBmp = new VistaBmp(config.energiaInicial());
         Vista vista = registradorBmp;
 
+        // Sonido: con --sin-sonido se juega en silencio
+        Sonido sonido = tiene(args, "--sin-sonido") ? new SinSonido()
+                : SonidoDelJuego.crear(Path.of(rutaEn(rutaConfig, SONIDOS_POR_DEFECTO)));
+        DetectorDeSonidos detector = new DetectorDeSonidos(sonido);
+        sonido.iniciarMusica();
+
         try {
-            jugar(partida, costos, vista, registradorBmp, true, teclado, rutaRanking, rutaPartida);
+            jugar(partida, costos, vista, registradorBmp, true, teclado, rutaRanking, rutaPartida, detector);
         } finally {
             // consola: no hay ventana gráfica que cerrar
+            sonido.close();
         }
     }
 
@@ -247,7 +260,8 @@ public class MainV4 {
     // Loop
 
     private static void jugar(Mazmorra partida, Costo costos, Vista vista, VistaBmp registradorBmp, boolean consola,
-                              Scanner teclado, String rutaRanking, String rutaPartida) {
+                              Scanner teclado, String rutaRanking, String rutaPartida,
+                              DetectorDeSonidos detector) {
 
         boolean terminadaAlEntrar = partida.estaTerminada();
         mostrar(partida, vista, registradorBmp, consola);
@@ -288,7 +302,7 @@ public class MainV4 {
                 System.out.print("Objeto: ");
                 String objeto = teclado.hasNextLine() ? teclado.nextLine().trim() : "";
 
-                if (usarObjeto(partida, objeto)) {
+                if (usarObjeto(partida, objeto, detector)) {
                     mostrar(partida, vista, registradorBmp, consola);
                 }
                 continue;
@@ -301,22 +315,23 @@ public class MainV4 {
                 mostrarInventario(partida);
                 continue;
             }
-
             if (comando.startsWith("usar ")) {
-                if (usarObjeto(partida, comando.substring(5).trim())) {
+                if (usarObjeto(partida, comando.substring(5).trim(), detector)) {
                     mostrar(partida, vista, registradorBmp, consola);
                 }
                 continue;
             }
             if (esObjeto(comando)) {
-                if (usarObjeto(partida, comando)) {
+                if (usarObjeto(partida, comando, detector)) {
                     mostrar(partida, vista, registradorBmp, consola);
                 }
                 continue;
             }
 
             if (comando.equals("e") || comando.equals("esperar")) {
+                detector.antes(partida);
                 partida.esperar();
+                detector.despues(partida);
             } else {
                 Direccion direccion = direccionDe(comando);
                 if (direccion == null) {
@@ -324,7 +339,9 @@ public class MainV4 {
                     continue;
                 }
                 int energiaAntes = heroe.getEnergia();
+                detector.antes(partida);
                 boolean valido = partida.moverHeroe(direccion);
+                detector.despues(partida);
                 if (!valido) {
                     System.out.println("No podes ir para ahi.");
                     continue;
@@ -408,9 +425,8 @@ public class MainV4 {
         System.out.println("Efectos activos: " + partida.getHeroe().getListaEfectos().size());
     }
 
-    private static boolean usarObjeto(Mazmorra partida, String nombre) {
+    private static boolean usarObjeto(Mazmorra partida, String nombre, DetectorDeSonidos detector) {
         String id = idDe(nombre);
-
         if (!partida.getHeroe().tieneObjeto(id)) {
             System.out.println(
                     "No tenes '" + id + "' en el inventario.");
@@ -418,7 +434,9 @@ public class MainV4 {
         }
         int entradasAntes = partida.getLog().cantidad();
         try {
+            detector.antes(partida);
             boolean usado = partida.usarObjeto(id);
+            detector.despues(partida);
             if (!usado) {
                 System.out.println("No se pudo usar '" + id + "'.");
                 return false;

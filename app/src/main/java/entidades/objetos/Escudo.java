@@ -25,7 +25,7 @@ public class Escudo implements Objeto{
         int pasoActual = agenda.getPasoActual();
         Integer vencimientoAnterior = heroe.vencimientoDe(EfectoHeroe.ESCUDO);
 
-        int primerPasoLibre = pasoActual + 1;
+        int primerPasoLibre = pasoActual;
         if (vencimientoAnterior != null) {
             primerPasoLibre = Math.max(primerPasoLibre, vencimientoAnterior);
         }

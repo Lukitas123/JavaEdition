@@ -18,7 +18,17 @@ public class Heroe {
     private final Map<EfectoHeroe, Integer> efectosActivos = new HashMap<>();
 
 
+
+    private Heroe(Ubicacion ubicacion) {
+        if (ubicacion == null) {
+            throw new IllegalArgumentException("La ubicacion no puede ser null");
+        }
+
+        this.ubicacion = ubicacion;
+        this.cofresAbiertos = 0;
+    }
     /**
+     * Crea un heroe con energia positiva
      * @param energiaInicial debe ser mayor a 0
      * @param ubicacion donde empieza, no puede ser null
      */
@@ -32,6 +42,17 @@ public class Heroe {
         this.energia = energiaInicial;
         this.ubicacion = ubicacion;
         this.cofresAbiertos = 0;
+    }
+
+    /** Restaura la energia y ubicacion de un heroe existente. */
+    public static Heroe restaurar(int energia, Ubicacion ubicacion) {
+        if (energia < 0) {
+            throw new IllegalArgumentException("La energia restaurada no puede ser negativa");
+        }
+
+        Heroe heroe = new Heroe(ubicacion);
+        heroe.energia = energia;
+        return heroe;
     }
 
     public int getEnergia() {

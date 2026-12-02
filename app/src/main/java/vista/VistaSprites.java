@@ -116,7 +116,7 @@ public class VistaSprites implements Vista {
         guardar(imagen, numeroPaso);
     }
 
-    /** La GUI no lee teclas desde la vista: usa KeyBindings en VentanaJuego. */
+
     @Override
     public char leerTecla() {
         return ' ';
@@ -128,9 +128,8 @@ public class VistaSprites implements Vista {
     }
 
     /**
-     * Dibuja el estado directamente en un Graphics2D. Lo usa VistaSwing para pintar
-     * un JPanel sin escribir archivos. El sprite se recibe calculado para que
-     * multiple repaints no cambien la animacion.
+     * Dibuja el estado directamente en un Graphics2D. Lo usa Visual para pintar
+     * un JPanel sin escribir archivos.
      */
     public void pintarEn(Graphics2D g, Plano plano, Heroe heroe, int numeroPaso,
                          int ancho, String spriteHeroe) {
@@ -148,7 +147,7 @@ public class VistaSprites implements Vista {
         dibujarBarraEnergia(g, heroe, plano, numeroPaso, ancho);
     }
 
-    // ---------- Dibujo ----------
+    // Dibujo
 
     private void dibujarTerreno(Graphics2D g, Plano plano) {
         for (int fila = 1; fila <= plano.getFilas(); fila++) {
@@ -165,7 +164,7 @@ public class VistaSprites implements Vista {
         }
     }
 
-    /** Entrada, salida y conexiones: se marcan con colores sobre el terreno. */
+    /** Entrada, salida y conexiones: se marcan sobre el terreno. */
     private void dibujarMarcas(Graphics2D g, Plano plano) {
         Ubicacion ubicacionPlano = ubicacionDe(plano);
 
@@ -179,8 +178,10 @@ public class VistaSprites implements Vista {
                     g.setColor(Color.GREEN);
                     g.fillRect(x + 4, y + 4, 8, 8);
                 } else if (posicion.equals(plano.getSalida())) {
-                    g.setColor(Color.YELLOW);
-                    g.fillRect(x + 2, y + 2, 12, 12);
+                    if (!dibujarSprite(g, "terreno/salida.png", posicion, Color.YELLOW, '\0')) {
+                        g.setColor(Color.YELLOW);
+                        g.fillRect(x + 2, y + 2, 12, 12);
+                    }
                 } else if (ubicacionPlano != null && mundo != null
                         && mundo.conexionEn(new Ubicacion(ubicacionPlano.tablero(),
                         ubicacionPlano.piso(), posicion)) != null) {
@@ -249,7 +250,7 @@ public class VistaSprites implements Vista {
         return true;
     }
 
-    // ---------- Logica ----------
+    // Logica
 
     private void actualizarCofres(Plano plano) {
         Set<Posicion> actuales = new HashSet<>();
@@ -275,7 +276,7 @@ public class VistaSprites implements Vista {
         }
     }
 
-    /** Elige frente / perfil derecho / perfil izquierdo segun el ultimo movimiento. */
+    /** Elige frente / perfil derecho / perfil izquierdo según el último movimiento. */
     private String spriteHeroeDe(Posicion actual, int numeroPaso) {
         String lado = "frente";
         if (ultimaPosicionHeroe != null) {
@@ -312,8 +313,9 @@ public class VistaSprites implements Vista {
     private String spriteMonstruo(Monstruo monstruo, int numeroPaso) {
         String tipo = monstruo.getTipo();
         if ("Dormilon".equals(tipo)) {
-            return "DESPIERTO".equals(monstruo.exportarEstado())
-                    ? "monstruo/dormilon_despierto.png" : "monstruo/dormilon_dormido.png";
+            return monstruo.estaDormido()
+                    ? "monstruo/dormilon_dormido.png"
+                    : "monstruo/dormilon_despierto.png";
         }
         if ("Fantasma".equals(tipo)) {
             return Math.floorMod(numeroPaso + monstruo.getPosicion().fila(), 2) == 0
@@ -359,19 +361,22 @@ public class VistaSprites implements Vista {
     }
 
     private BufferedImage cargar(String nombre) {
-        String relativa = nombre.replace('/', File.separatorChar);
+        List<String> nombres = alternativas(nombre);
         List<Path> candidatas = new ArrayList<>();
 
-        if (carpetaSprites != null) {
-            candidatas.add(carpetaSprites.resolve(relativa));
+        for (String n : nombres) {
+            String relativa = n.replace('/', File.separatorChar);
+            if (carpetaSprites != null) {
+                candidatas.add(carpetaSprites.resolve(relativa));
+            }
+            candidatas.add(Path.of("Sprites", relativa));
+            candidatas.add(Path.of("app", "Sprites", relativa));
+            candidatas.add(Path.of("..", "Sprites", relativa));
+            candidatas.add(Path.of("..", "app", "Sprites", relativa));
+            candidatas.add(Path.of("app", "src", "main", "resources", "Sprites", relativa));
+            candidatas.add(Path.of("app", relativa));
+            candidatas.add(Path.of(relativa));
         }
-        candidatas.add(Path.of("Sprites", relativa));
-        candidatas.add(Path.of("app", "Sprites", relativa));
-        candidatas.add(Path.of("..", "Sprites", relativa));
-        candidatas.add(Path.of("..", "app", "Sprites", relativa));
-        candidatas.add(Path.of("app", "src", "main", "resources", "Sprites", relativa));
-        candidatas.add(Path.of("app", relativa));
-        candidatas.add(Path.of(relativa));
 
         for (Path candidata : candidatas) {
             if (Files.isRegularFile(candidata)) {
@@ -383,16 +388,158 @@ public class VistaSprites implements Vista {
             }
         }
 
-        String recurso = "/Sprites/" + nombre.replace(File.separatorChar, '/');
-        try (InputStream entrada = VistaSprites.class.getResourceAsStream(recurso)) {
-            if (entrada != null) {
-                return ImageIO.read(entrada);
+        for (String n : nombres) {
+            String recurso = "/Sprites/" + n.replace(File.separatorChar, '/');
+            try (InputStream entrada = VistaSprites.class.getResourceAsStream(recurso)) {
+                if (entrada != null) {
+                    return ImageIO.read(entrada);
+                }
+            } catch (IOException e) {
+                System.err.println("No se pudo leer el recurso " + recurso + ": " + e.getMessage());
             }
-        } catch (IOException e) {
-            System.err.println("No se pudo leer el recurso " + recurso + ": " + e.getMessage());
+        }
+
+        BufferedImage porNombre = buscarPorNombreBase(nombre);
+        if (porNombre != null) {
+            return porNombre;
         }
 
         System.err.println("Sprite no encontrado : " + nombre);
+        return null;
+    }
+
+    private List<String> alternativas(String nombre) {
+        List<String> nombres = new ArrayList<>();
+        nombres.add(nombre);
+
+        switch (nombre) {
+            case "terreno/pared.png" -> nombres.add("PARED.png");
+            case "terreno/piso.png" -> nombres.add("PISO.png");
+            case "terreno/agua.png" -> nombres.add("AGUA.png");
+            case "terreno/lava.png" -> nombres.add("LAVA.png");
+            case "terreno/salida.png" -> {
+                nombres.add("Salida.png");
+                nombres.add("SALIDA.png");
+                nombres.add("salida.png");
+            }
+            default -> { }
+        }
+
+        if (nombre.startsWith("Heroe/heroe_")) {
+            String base = nombre.substring("Heroe/".length()); // heroe_frente1.png etc
+            if (base.equals("heroe_frente1.png")) {
+                nombres.add("Heroe.png");
+            }
+            nombres.add("heroe_EXTRA/" + base);
+            nombres.add(base);
+        }
+
+        if (nombre.startsWith("monstruo/")) {
+            String base = nombre.substring("monstruo/".length());
+            switch (base) {
+                case "errante_1.png" -> nombres.add("Errante.png");
+                case "cazador.png" -> nombres.add("Cazador.png");
+                case "congelador.png" -> nombres.add("Congelador.png");
+                case "dormilon_dormido.png" -> nombres.add("Dormilon_dormido.png");
+                case "dormilon_despierto.png" -> nombres.add("Dormilon.png");
+                case "fantasma_1.png", "fantasma_2.png" -> nombres.add("Fantasma.png");
+                default -> { }
+            }
+
+            nombres.add(base);
+        }
+
+        if (nombre.startsWith("Cofres/")) {
+            String base = nombre.substring("Cofres/".length());
+            if (base.startsWith("cofre_comun_")) {
+                String suf = base.substring("cofre_comun_".length());
+                if (suf.equals("cerrado.png")) {
+                    nombres.add("CofreDePuntos.png");
+                } else if (suf.equals("abierto.png")) {
+                    nombres.add("Cofres_Abiertos/CofreDePuntos.png");
+                    nombres.add("cofre_comun_abierto.png");
+                }
+            } else {
+                String tipo = base.replace("_cerrado.png", "").replace("_abierto.png", "");
+                boolean abierto = base.endsWith("_abierto.png");
+                if (abierto) {
+                    nombres.add("Cofres_Abiertos/" + tipo + "_abierto.png");
+                    nombres.add("Cofres_Abiertos/" + base);
+                } else {
+                    nombres.add(tipo + ".png");
+                    nombres.add(capitalizar(tipo) + ".png");
+                }
+
+                switch (tipo) {
+                    case "trampa_de_energia" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/trampa_de_energia_abierto.png" : "TrampaDeEnergia.png");
+                    }
+                    case "TrampaDeEnergia" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/trampa_de_energia_abierto.png" : "TrampaDeEnergia.png");
+                    }
+                    case "cofreZapatosDeAgua", "CofreZapatosDeAgua" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/cofreZapatosDeAgua_abierto.png" : "CofreZapatosDeAgua.png");
+                    }
+                    case "cofre_de_pocion", "CofreDePocion" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/cofre_de_pocion_abierto.png" : "CofreDePocion.png");
+                    }
+                    case "CofreDeSueno" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/CofreDeSueno_abierto.png" : "CofreDeSueno.png");
+                    }
+                    case "CofreDePuntos" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/CofreDePuntos.png" : "CofreDePuntos.png");
+                    }
+                    case "CofreDePuente" -> {
+                        nombres.add(abierto ? "Cofres_Abiertos/CofreDePuente_abierto.png" : "CofreDePuente.png");
+                    }
+                    default -> { }
+                }
+            }
+        }
+
+        return nombres;
+    }
+
+    private String capitalizar(String s) {
+        if (s == null || s.isEmpty()) {
+            return s;
+        }
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private BufferedImage buscarPorNombreBase(String nombre) {
+        String base = Path.of(nombre.replace('/', File.separatorChar)).getFileName().toString();
+        List<Path> raices = new ArrayList<>();
+        if (carpetaSprites != null) {
+            raices.add(carpetaSprites);
+        }
+        raices.add(Path.of("Sprites"));
+        raices.add(Path.of("app", "Sprites"));
+        raices.add(Path.of("..", "Sprites"));
+        raices.add(Path.of("..", "app", "Sprites"));
+        raices.add(Path.of("app", "src", "main", "resources", "Sprites"));
+
+        for (Path raiz : raices) {
+            if (!Files.isDirectory(raiz)) {
+                continue;
+            }
+            try (var stream = Files.walk(raiz, 4)) {
+                Path encontrada = stream
+                        .filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().equalsIgnoreCase(base))
+                        .findFirst()
+                        .orElse(null);
+                if (encontrada != null) {
+                    try {
+                        return ImageIO.read(encontrada.toFile());
+                    } catch (IOException e) {
+                        System.err.println("No se pudo leer el sprite " + encontrada + ": " + e.getMessage());
+                    }
+                }
+            } catch (IOException ignored) {
+                // seguir probando otras raices
+            }
+        }
         return null;
     }
 

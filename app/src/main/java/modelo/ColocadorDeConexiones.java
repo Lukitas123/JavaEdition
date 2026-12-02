@@ -168,12 +168,12 @@ public class ColocadorDeConexiones {
     }
 
     /**
-     * Conecta todo el mundo: una escalera entre cada par de pisos consecutivos de cada
-     * tablero y un pasillo en el piso 1 entre cada par de tableros consecutivos. Después
-     * verifica con el grafo del mundo que la salida sea alcanzable
+     * Conecta los pisos consecutivos de cada tablero mediante escaleras.
+     * Une los tableros consecutivos mediante pasillos en el piso 1.
+     * Con tres o mas tableros, agrega un pasillo entre el ultimo y el primero.
+     * Finalmente verifica que la salida sea alcanzable.
      *
-     * @throws IllegalStateException si no se pudo colocar alguna conexión o si la salida
-     * no es alcanzable (por ejemplo, si no hay ninguna)
+     * @throws IllegalStateException si no se pudo colocar alguna conexion o si la salida no es alcanzable
      */
     public void conectarTodo(Mundo mundo) {
         for (int t = 1; t <= mundo.getTableros(); t++) {
@@ -183,6 +183,9 @@ public class ColocadorDeConexiones {
         }
         for (int t = 1; t < mundo.getTableros(); t++) {
             colocarPasillo(mundo, t, t + 1, 1);
+        }
+        if (mundo.getTableros() > 2) {
+            colocarPasillo(mundo, mundo.getTableros(), 1, 1);
         }
         if (!mundo.salidaEsAlcanzable()) {
             throw new IllegalStateException("La salida no es alcanzable desde la entrada del primer plano.");

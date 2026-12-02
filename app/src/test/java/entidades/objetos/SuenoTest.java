@@ -47,23 +47,23 @@ class SuenoTest {
 
         avanzar(10);
         assertTrue(sueno.usar(heroe, plano, agenda).seConsume());
-        assertEquals(Integer.valueOf(18), plano.getEfectos().getFinSuenoMonstruos());
+        assertEquals(Integer.valueOf(17), plano.getEfectos().getFinSuenoMonstruos());
 
         monstruo.actuar(plano, heroe, agenda);
         assertEquals(100, heroe.getEnergia());
 
         avanzar(2);
         sueno.usar(heroe, plano, agenda);
-        assertEquals(Integer.valueOf(25), plano.getEfectos().getFinSuenoMonstruos());
+        assertEquals(Integer.valueOf(24), plano.getEfectos().getFinSuenoMonstruos());
 
-        avanzar(6); // paso 18
+        avanzar(5); // paso 17
         EventoProgramado primero = agenda.sacarProximo();
         assertEquals(new FinSueno(2, 3), primero.evento());
-        assertEquals(18, primero.pasoDeVencimiento());
+        assertEquals(17, primero.pasoDeVencimiento());
         plano.getEfectos().despertarMonstruosSiVencio(agenda.getPasoActual());
         assertTrue(plano.getEfectos().monstruosDormidos());
 
-        avanzar(7); // paso 25
+        avanzar(7); // paso 24
         EventoProgramado segundo = agenda.sacarProximo();
         assertEquals(new FinSueno(2, 3), segundo.evento());
         plano.getEfectos().despertarMonstruosSiVencio(agenda.getPasoActual());

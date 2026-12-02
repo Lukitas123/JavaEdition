@@ -37,4 +37,8 @@ public class TrampaDeLava extends Cofre {
         agenda.programar(vencimiento - pasoActual,
                 new FinLava(ubicacion.tablero(), ubicacion.piso()));
     }
+    @Override
+    public String getTipo() {
+        return "TrampaDeLava";
+    }
 }

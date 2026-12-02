@@ -42,13 +42,13 @@ class EscudoTest {
 
         avanzar(10);
         assertTrue(escudo.usar(heroe, plano, agenda).seConsume());
-        assertEquals(Integer.valueOf(21), heroe.vencimientoDe(EfectoHeroe.ESCUDO));
+        assertEquals(Integer.valueOf(20), heroe.vencimientoDe(EfectoHeroe.ESCUDO));
 
         avanzar(2);
         escudo.usar(heroe, plano, agenda);
-        assertEquals(Integer.valueOf(31), heroe.vencimientoDe(EfectoHeroe.ESCUDO));
+        assertEquals(Integer.valueOf(30), heroe.vencimientoDe(EfectoHeroe.ESCUDO));
 
-        avanzar(9); // paso 21: vence el primer evento
+        avanzar(8); // paso 21: vence el primer evento
         assertEquals(new FinEfectoHeroe(EfectoHeroe.ESCUDO),agenda.sacarProximo().evento());
         heroe.finalizarEfectoSiVencio(EfectoHeroe.ESCUDO, agenda.getPasoActual());
         assertTrue(heroe.tieneEfecto(EfectoHeroe.ESCUDO));
@@ -70,7 +70,7 @@ class EscudoTest {
         fantasma.alcanzarAlHeroe(heroe, agenda);
         assertEquals(100, heroe.getEnergia());
 
-        avanzar(11);
+        avanzar(10);
         assertEquals(new FinEfectoHeroe(EfectoHeroe.ESCUDO),agenda.sacarProximo().evento());
         heroe.finalizarEfectoSiVencio(EfectoHeroe.ESCUDO, agenda.getPasoActual());
 

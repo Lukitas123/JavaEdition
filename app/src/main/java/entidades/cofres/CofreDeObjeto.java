@@ -5,7 +5,7 @@ import modelo.Heroe;
 import modelo.Plano;
 import modelo.Posicion;
 
-public class CofreDeObjeto extends Cofre{
+public abstract class CofreDeObjeto extends Cofre{
     private final String idObjeto;
     protected CofreDeObjeto(Posicion posicion, String idObjeto){
         super(posicion);
@@ -19,4 +19,5 @@ public class CofreDeObjeto extends Cofre{
     protected void aplicarEfecto(Heroe heroe, Plano plano, Agenda agenda) {
         heroe.agregarObjeto(idObjeto);
     }
+
 }

@@ -13,6 +13,10 @@ public class CofreDePocion extends CofreDeObjeto{
     public CofreDePocion(Posicion posicion){
         super(posicion, PocionDeEnergia.id);
     }
+    @Override
+    public String getTipo() {
+        return "CofreDePocion";
+    }
 
 
 }

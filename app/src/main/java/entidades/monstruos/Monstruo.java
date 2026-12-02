@@ -147,10 +147,7 @@ public abstract class Monstruo {
     }
 
     /** Nombre del tipo (devuelve el nombre de la clase) */
-    public String getTipo() {
-        return getClass().getSimpleName();
-    }
-
+    public abstract String getTipo();
     /** Devuelve posicion inicial */
     public Posicion getPosicionInicial() {
         return posicionInicial;

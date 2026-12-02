@@ -14,11 +14,16 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     
     // JSON: Gson o Jackson estan permitidos por enunciado
-    implementation 'com.google.code.gson:gson:2.10.1' 
+    implementation 'com.google.code.gson:gson:2.10.1'
+
+    // Sonido: decodificador MP3 para javax.sound (lo usa ReproductorDeSonido).
+    // javax.sound lo descubre solo en tiempo de ejecucion, por eso es runtimeOnly.
+    // Sin esta linea los WAV funcionan, pero los MP3 de app/sonidos/ no.
+    runtimeOnly 'com.googlecode.soundlibs:mp3spi:1.9.5.4'
 }
 
 application {
-    mainClass = 'App'
+    mainClass = 'Principal.MainV4'
 }
 
 test {

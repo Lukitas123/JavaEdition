@@ -69,13 +69,13 @@ public class VentanaJuego {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLayout(new BorderLayout(6, 6));
 
-        tablero = new Visual(null, 20);
+        tablero = new Visual(null, 45);
         JScrollPane scrollTablero = new JScrollPane(tablero);
         frame.add(scrollTablero, BorderLayout.CENTER);
 
         estado = new JTextArea(5, 34);
         estado.setEditable(false);
-        estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 19));
         estado.setBorder(BorderFactory.createTitledBorder("Estado"));
         frame.add(estado, BorderLayout.NORTH);
 
@@ -83,7 +83,7 @@ public class VentanaJuego {
         mensajes.setEditable(false);
         mensajes.setLineWrap(true);
         mensajes.setWrapStyleWord(true);
-        mensajes.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        mensajes.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 18));
         JScrollPane scrollMensajes = new JScrollPane(mensajes);
         scrollMensajes.setBorder(BorderFactory.createTitledBorder("Mensajes"));
 
@@ -116,6 +116,7 @@ public class VentanaJuego {
         frame.setLocationRelativeTo(null);
 
         if (!iniciar()) {
+            controlador.cerrarSonido();
             frame.dispose();
             return;
         }
@@ -176,6 +177,16 @@ public class VentanaJuego {
                 if (ok) {
                     tablero.setMundo(controlador.getPartida().getMundo());
                     ultimoPaso = -1;
+
+                    rankingRegistrado = controlador.estaTerminada();
+
+                    if (controlador.estaTerminada()) {
+                        JOptionPane.showMessageDialog(
+                                frame,
+                                controlador.getMensaje(),
+                                "Partida finalizada",
+                                JOptionPane.INFORMATION_MESSAGE);
+                    }
                 }
                 return ok;
             }
@@ -207,11 +218,18 @@ public class VentanaJuego {
             controlador.guardar();
             String nombre = JOptionPane.showInputDialog(frame,
                     "Nombre para el ranking:", "Jugador");
-            String top = controlador.registrarEnRanking(nombre);
+            String mensajeFinal = controlador.resultado();
+            if (nombre != null) {
+                String top = controlador.registrarEnRanking(nombre);
+                mensajeFinal += "\n\n" + top;
+            } else {
+                mensajeFinal += "\n\nNo se registro en el ranking.";
+            }
             JOptionPane.showMessageDialog(frame,
-                    controlador.resultado() + "\n\n" + top,
+                    mensajeFinal,
                     "Partida terminada", JOptionPane.INFORMATION_MESSAGE);
         }
+
         refrescar();
     }
 
@@ -254,6 +272,7 @@ public class VentanaJuego {
 
     private void salir() {
         controlador.guardar();
+        controlador.cerrarSonido();
         frame.dispose();
     }
 }

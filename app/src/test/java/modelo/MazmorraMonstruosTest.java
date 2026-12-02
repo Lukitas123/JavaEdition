@@ -28,6 +28,11 @@ class MazmorraMonstruosTest {
         public void alcanzarAlHeroe(Heroe heroe, Agenda agenda) {
             heroe.perderEnergia(30);
         }
+        @Override
+        public String getTipo() {
+            return "monstruo_de_prueba";
+        }
+
     }
 
     @Test
@@ -81,4 +86,5 @@ class MazmorraMonstruosTest {
         assertEquals(0, mazmorra.getHeroe().getEnergia());
         assertEquals(EstadoPartida.PERDIDA, mazmorra.getEstado());
     }
+
 }

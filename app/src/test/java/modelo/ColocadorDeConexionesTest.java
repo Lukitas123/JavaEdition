@@ -258,4 +258,44 @@ class ColocadorDeConexionesTest {
             assertEquals(uno.getConexiones().get(i), otro.getConexiones().get(i));
         }
     }
+    @Test
+    void conectarTodoCierraElCicloDeTresTableros() {
+        Mundo grande = new Mundo(3, 3);
+
+        for (int tablero = 1; tablero <= 3; tablero++) {
+            for (int piso = 1; piso <= 3; piso++) {
+                grande.agregarPlano(
+                        tablero,
+                        piso,
+                        abierto(tablero == 3 && piso == 3));
+            }
+        }
+
+        colocador.conectarTodo(grande);
+
+        // Dos escaleras por tablero y tres pasillos entre tableros.
+        assertEquals(9, grande.getConexiones().size());
+        assertTrue(grande.salidaEsAlcanzable());
+
+        assertTrue(grande.getConexiones().stream().anyMatch(
+                conexion ->
+                        conexion.origen().tablero() == 3
+                                && conexion.destino().tablero() == 1
+                                && conexion.origen().piso() == 1
+                                && conexion.destino().piso() == 1));
+    }
+
+    @Test
+    void conectarTodoConUnTableroSoloAgregaEscaleras() {
+        Mundo unico = new Mundo(1, 3);
+        unico.agregarPlano(1, 1, abierto(false));
+        unico.agregarPlano(1, 2, abierto(false));
+        unico.agregarPlano(1, 3, abierto(true));
+
+        colocador.conectarTodo(unico);
+
+        assertEquals(2, unico.getConexiones().size());
+        assertTrue(unico.salidaEsAlcanzable());
+    }
+
 }

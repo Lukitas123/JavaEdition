@@ -11,7 +11,8 @@
     "duracionZapatosAgua": 20,
     "duracionEscudo": 10,
     "duracionSueno": 7,
-    "energiaPocion": 25
+    "energiaPocion": 100,
+    "energiaEspera": 3
   },
   "dificultades": {
     "FACIL":   { "tableros": 1, "pisos": 1, "filas": 25, "columnas": 40, "cofres": 12, "monstruos": 4  },

@@ -25,7 +25,7 @@ public class ZapatosDeAgua implements Objeto{
         int pasoActual = agenda.getPasoActual();
         Integer vencimientoAnterior = heroe.vencimientoDe(EfectoHeroe.ZAPATOS_DE_AGUA);
 
-        int primerPasoLibre = pasoActual + 1;
+        int primerPasoLibre = pasoActual;
         if (vencimientoAnterior != null) {
             primerPasoLibre = Math.max(primerPasoLibre, vencimientoAnterior);
         }

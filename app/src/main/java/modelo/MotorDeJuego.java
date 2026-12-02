@@ -71,19 +71,32 @@ public class MotorDeJuego {
     }
 
     /**
-     * El héroe espera: no gasta energía, pero pasa un paso (corren los eventos y actúan
-     * los monstruos)
-     *
-     * @throws IllegalStateException si la partida ya terminó
+     * Consume un paso y recupera la energia configurada si el heroe
+     * no esta inmovilizado despues de ejecutar los eventos.
+     * Luego actuan los monstruos y se verifica la derrota.
      */
     public void esperar(Mazmorra partida) {
         validarEnCurso(partida);
         comenzarPaso(partida);
-        partida.getLog().registrar(partida.getAgenda().getPasoActual(),
-                "Heroe espera (energia: " + partida.getHeroe().getEnergia() + ")");
+
+        Heroe heroe = partida.getHeroe();
+        int recuperada = 0;
+
+        if (!heroe.tieneEfecto(EfectoHeroe.INMOVILIZADO)) {
+            recuperada = partida.getParametrosEntidades().energiaEspera();
+            heroe.ganarEnergia(recuperada);
+        }
+
+        partida.getLog().registrar(
+                partida.getAgenda().getPasoActual(),
+                "Heroe espera y recupera " + recuperada
+                        + " de energia (energia: "
+                        + heroe.getEnergia() + ")");
+
         moverMonstruos(partida);
         verificarDerrota(partida);
     }
+
 
     /**
      * El héroe usa un objeto de su inventario (regla 2). Si el objeto se pudo usar, el

@@ -69,13 +69,13 @@ public class VentanaJuego {
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         frame.setLayout(new BorderLayout(6, 6));
 
-        tablero = new Visual(null, 20);
+        tablero = new Visual(null, 45);
         JScrollPane scrollTablero = new JScrollPane(tablero);
         frame.add(scrollTablero, BorderLayout.CENTER);
 
         estado = new JTextArea(5, 34);
         estado.setEditable(false);
-        estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 19));
         estado.setBorder(BorderFactory.createTitledBorder("Estado"));
         frame.add(estado, BorderLayout.NORTH);
 
@@ -83,7 +83,7 @@ public class VentanaJuego {
         mensajes.setEditable(false);
         mensajes.setLineWrap(true);
         mensajes.setWrapStyleWord(true);
-        mensajes.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        mensajes.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 18));
         JScrollPane scrollMensajes = new JScrollPane(mensajes);
         scrollMensajes.setBorder(BorderFactory.createTitledBorder("Mensajes"));
 

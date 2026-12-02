@@ -301,7 +301,10 @@ public class MainV4 {
             if (comando.equals("u")) {
                 System.out.print("Objeto: ");
                 String objeto = teclado.hasNextLine() ? teclado.nextLine().trim() : "";
-                usarObjeto(partida, objeto, detector);
+
+                if (usarObjeto(partida, objeto, detector)) {
+                    mostrar(partida, vista, registradorBmp, consola);
+                }
                 continue;
             }
             if (comando.equals("ruta")) {
@@ -313,11 +316,15 @@ public class MainV4 {
                 continue;
             }
             if (comando.startsWith("usar ")) {
-                usarObjeto(partida, comando.substring(5).trim(), detector);
+                if (usarObjeto(partida, comando.substring(5).trim(), detector)) {
+                    mostrar(partida, vista, registradorBmp, consola);
+                }
                 continue;
             }
             if (esObjeto(comando)) {
-                usarObjeto(partida, comando, detector);
+                if (usarObjeto(partida, comando, detector)) {
+                    mostrar(partida, vista, registradorBmp, consola);
+                }
                 continue;
             }
 
@@ -418,11 +425,12 @@ public class MainV4 {
         System.out.println("Efectos activos: " + partida.getHeroe().getListaEfectos().size());
     }
 
-    private static void usarObjeto(Mazmorra partida, String nombre, DetectorDeSonidos detector) {
+    private static boolean usarObjeto(Mazmorra partida, String nombre, DetectorDeSonidos detector) {
         String id = idDe(nombre);
         if (!partida.getHeroe().tieneObjeto(id)) {
-            System.out.println("No tenes '" + id + "' en el inventario.");
-            return;
+            System.out.println(
+                    "No tenes '" + id + "' en el inventario.");
+            return false;
         }
         int entradasAntes = partida.getLog().cantidad();
         try {
@@ -431,14 +439,17 @@ public class MainV4 {
             detector.despues(partida);
             if (!usado) {
                 System.out.println("No se pudo usar '" + id + "'.");
-                return;
+                return false;
             }
-            for (String entrada : partida.getLog().ultimas(partida.getLog().cantidad() - entradasAntes)) {
+            for (String entrada : partida.getLog().ultimas(
+                    partida.getLog().cantidad() - entradasAntes)) {
                 System.out.println(entrada);
             }
             System.out.println("Usaste " + id + ".");
+            return true;
         } catch (RuntimeException e) {
             System.out.println("No se pudo usar '" + id + "': " + e.getMessage());
+            return false;
         }
     }
 

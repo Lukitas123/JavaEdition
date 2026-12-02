@@ -9,9 +9,9 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParametrosObjetosTest {
-    private final ParametrosEntidades parametros =
-            new ParametrosEntidades(
-                    11, 13, 2, 3, 4, 2, 3, 4, 9);
+    private final ParametrosEntidades parametros =new ParametrosEntidades(
+                    11, 13, 2, 3, 4,
+                    2, 3, 4, 9, 0);
 
     private Mazmorra partida() {
         Plano plano = new Plano(

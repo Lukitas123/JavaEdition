@@ -9,7 +9,8 @@ public record ParametrosEntidades(
         int duracionZapatosAgua,
         int duracionEscudo,
         int duracionSueno,
-        int energiaPocion
+        int energiaPocion,
+        int energiaEspera
 ) {
     public ParametrosEntidades {
         positivo("danioBasico", danioBasico);
@@ -21,12 +22,14 @@ public record ParametrosEntidades(
         positivo("duracionEscudo", duracionEscudo);
         positivo("duracionSueno", duracionSueno);
         positivo("energiaPocion", energiaPocion);
+        if (energiaEspera < 0) { // permite 0 para partidas restauradas en 0
+            throw new IllegalArgumentException("energiaEspera no puede ser negativa");
+        }
     }
 
     private static void positivo(String nombre, int valor) {
         if (valor <= 0) {
-            throw new IllegalArgumentException(
-                    nombre + " debe ser positivo");
+            throw new IllegalArgumentException(nombre + " debe ser positivo");
         }
     }
 }

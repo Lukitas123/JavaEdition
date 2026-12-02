@@ -13,9 +13,9 @@ import java.util.Random;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ParametrosPartidaTest {
-    private final ParametrosEntidades parametros =
-            new ParametrosEntidades(
-                    11, 13, 2, 3, 4, 5, 6, 7, 9);
+    private final ParametrosEntidades parametros =new ParametrosEntidades(11, 13,
+            2, 3, 4, 5, 6, 7,
+            9, 0);
 
     private Mazmorra original() {
         Plano plano = new Plano(

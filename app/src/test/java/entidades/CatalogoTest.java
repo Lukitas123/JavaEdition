@@ -71,7 +71,7 @@ class CatalogoTest {
     void catalogoDeProduccionCreaLosCofres() {
         modelo.ParametrosEntidades parametros =
                 new modelo.ParametrosEntidades(
-                        30, 40, 3, 15, 10, 20, 10, 7, 25);
+                        30, 40, 3, 15, 10, 20, 10, 7, 25, 0);
         Catalogo<Cofre> catalogo = CatalogosEntidades.cofres(parametros);
         Posicion posicion = new Posicion(1, 1);
 
@@ -92,7 +92,7 @@ class CatalogoTest {
         Costo costos = new Costo(1, 3, 2);
         modelo.ParametrosEntidades parametros =
                 new modelo.ParametrosEntidades(
-                        30, 25, 7, 15, 10, 20, 10, 7,  25);
+                        30, 25, 7, 15, 10, 20, 10, 7,  25, 0);
 
         Catalogo<Monstruo> catalogo =CatalogosEntidades.monstruos(costos, parametros, new Random(1));
         Posicion inicio = new Posicion(1, 1);

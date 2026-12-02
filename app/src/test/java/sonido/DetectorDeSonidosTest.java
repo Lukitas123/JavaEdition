@@ -37,7 +37,7 @@ class DetectorDeSonidosTest {
     private static final Costo COSTOS = new Costo(1, 3, 8);
 
     private static final ParametrosEntidades PARAMETROS =
-            new ParametrosEntidades(30, 25, 3, 15, 10, 20, 10, 7, 25);
+            new ParametrosEntidades(30, 25, 3, 15, 10, 20, 10, 7, 25, 0);
 
     /** Monstruo que se queda quieto y, si el héroe lo pisa, le hace 30 de daño. */
     private static class MonstruoQuieto extends Monstruo {

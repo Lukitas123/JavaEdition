@@ -25,7 +25,7 @@ Se respetó en todo momento la regla central del enunciado: **el modelo no sabe 
 
 ### 1.2. Uso de Records para Objetos de Valor
 Todos los objetos inmutables que representan valores puros o transferencia de estado fueron modelados mediante `record` de Java:
-- **En el modelo:** `Posicion(fila, columna)`, `Ubicacion(tablero, piso, posicion)`, `Conexion(origen, destino, tipo)`, `Costo(piso, agua, lava)`, `Puntaje(cofresAbiertos, energiaRestante, pasos)`, `EntradaDeRanking(nombre, puntaje, dificultad, fecha)`, `EventoProgramado(paso, tipo, dato)` y `Configuracion(...)`.
+- **En el modelo:** `Posicion(fila, columna)`, `Ubicacion(tablero, piso, posicion)`, `Conexion(origen, destino)`, `Costo(piso, agua, lava)`, `Puntaje(cofresAbiertos, energiaRestante, pasos)`, `EntradaDeRanking(nombre, puntaje, dificultad, fecha)`, `EventoProgramado(pasoDeVencimiento, evento)`, `ParametrosEntidades(...)` y `Configuracion(...)`.
 - **En la persistencia:** `MazmorraGuardada`, `MundoGuardado`, `PlanoGuardado`, `HeroeGuardado`, `MonstruoGuardado`, `CofreGuardado`, `AgendaGuardada` y `LavaGuardada`, separados del modelo mediante clases conversoras (`ConversorMazmorra`, `ConversorMundo`, `ConversorPlano`, `ConversorHeroe`, `ConversorEntidades`, `ConversorAgenda`).
 
 ### 1.3. Estructuras de Datos y Complejidad
@@ -56,40 +56,62 @@ classDiagram
         -Agenda agenda
         -Costo costos
         -EstadoPartida estado
+        -CatalogoObjetos objetos
+        -ParametrosEntidades parametrosEntidades
+        -MotorDeJuego motor
         +moverHeroe(Direccion) boolean
-        +esperar() boolean
+        +esperar() void
+        +usarObjeto(String) boolean
         +calcularPuntaje() Puntaje
+    }
+
+    class MotorDeJuego {
+        +moverHeroe(Mazmorra, Direccion) boolean
+        +esperar(Mazmorra) void
+        +usarObjeto(Mazmorra, String) boolean
+    }
+
+    class Tablero~T~ {
+        -int filas
+        -int columnas
+        -List celdas
+        +celdaEn(Posicion) T
+        +cambiarCelda(Posicion, T)
+    }
+
+    class EfectosPlano {
+        +terrenoVisible(Posicion) Terreno
+        +dormirMonstruos(int, int) int
+        +activarPuente(int, int) int
     }
 
     class Mundo {
         -int tableros
         -int pisos
         -Plano[][] planos
-        -Lista~Conexion~ conexiones
+        -List~Conexion~ conexiones
         +agregarPlano(int, int, Plano)
         +agregarConexion(Conexion)
         +salidaEsAlcanzable() boolean
     }
 
     class Plano {
-        -int filas
-        -int columnas
-        -Terreno[][] celdas
         -Posicion entrada
         -Posicion salida
-        -Lista~Monstruo~ monstruos
-        -Lista~Cofre~ cofres
+        -List~Monstruo~ monstruos
+        -List~Cofre~ cofres
+        -EfectosPlano efectos
         +esTransitable(Posicion) boolean
-        +vecinosTransitables(Posicion) Lista~Posicion~
+        +vecinosTransitables(Posicion) List~Posicion~
     }
 
     class GrafoDelPlano {
         -Plano plano
         -Costo costo
         -GrafoConPesos~Posicion~ grafo
-        +caminoMinimo(Posicion, Posicion) Lista~Posicion~
+        +caminoMinimo(Posicion, Posicion) List~Posicion~
         +costoCaminoMinimo(Posicion, Posicion) int
-        +caminoMasCortoEnPasos(Posicion, Posicion) Lista~Posicion~
+        +caminoMasCortoEnPasos(Posicion, Posicion) List~Posicion~
     }
 
     class GeneradorDeLaberinto {
@@ -139,7 +161,12 @@ classDiagram
     Mazmorra *-- Mundo
     Mazmorra *-- Heroe
     Mazmorra *-- Agenda
+    Mazmorra *-- MotorDeJuego
+    Mazmorra *-- CatalogoObjetos
+    Mazmorra --> ParametrosEntidades
+    Tablero <|-- Plano : Terreno
     Mundo *-- Plano
+    Plano *-- EfectosPlano
     Plano *-- Monstruo
     Plano *-- Cofre
     GrafoDelPlano --> Plano
@@ -157,8 +184,10 @@ classDiagram
         <<abstract>>
         -Posicion posicion
         -Posicion posicionInicial
-        #boolean activo
+        -boolean activo
         +actuar(Plano, Heroe, Agenda)
+        +getTipo()* String
+        +estaDormido() boolean
         +decidirMovimiento(Plano, Posicion)* Posicion
         +alcanzarAlHeroe(Heroe, Agenda)*
         #antesDeActuar(Plano, Heroe, Agenda)
@@ -169,12 +198,14 @@ classDiagram
 
     class Errante {
         -Random random
+        -int danio
         +decidirMovimiento(Plano, Posicion) Posicion
         +alcanzarAlHeroe(Heroe, Agenda)
     }
 
     class Cazador {
         -Costo costo
+        -int danio
         +decidirMovimiento(Plano, Posicion) Posicion
         +alcanzarAlHeroe(Heroe, Agenda)
     }
@@ -182,6 +213,7 @@ classDiagram
     class Fantasma {
         -Random random
         -boolean moverEsteTurno
+        -int danio
         #antesDeActuar(Plano, Heroe, Agenda)
         #puedeMoverseEstePaso(Agenda) boolean
         #puedeMoverseA(Plano, Posicion) boolean
@@ -190,35 +222,33 @@ classDiagram
     }
 
     class Congelador {
-        -Random random
-        -int duracionInmovilizacion
-        +decidirMovimiento(Plano, Posicion) Posicion
+        -int duracion
         +alcanzarAlHeroe(Heroe, Agenda)
     }
 
     class Dormilon {
-        -Costo costo
         -EstadoDormilon estado
+        -Integer pasoDespertar
         #antesDeActuar(Plano, Heroe, Agenda)
         #puedeActuar(Agenda) boolean
-        +decidirMovimiento(Plano, Posicion) Posicion
-        +alcanzarAlHeroe(Heroe, Agenda)
     }
 
     Monstruo <|-- Errante
     Monstruo <|-- Cazador
     Monstruo <|-- Fantasma
-    Monstruo <|-- Congelador
-    Monstruo <|-- Dormilon
+    Errante <|-- Congelador
+    Cazador <|-- Dormilon
 ```
 
 | Tipo de Monstruo | Movimiento (`decidirMovimiento`) | Efecto al Alcanzar (`alcanzarAlHeroe`) |
 | :--- | :--- | :--- |
-| **`Errante`** | Elige al azar una celda vecina transitable. | Quita 30 de energía (respetando escudo) y vuelve a su posición inicial. |
-| **`Cazador`** | Avanza 1 celda por el camino de menor costo de energía hacia el héroe usando Dijkstra (`GrafoDelPlano`). | Quita 30 de energía y vuelve a su posición inicial. |
-| **`Fantasma`** | Se mueve cada 2 turnos (`moverEsteTurno`), pero puede atravesar paredes dentro de los límites del plano. | Quita 30 de energía y vuelve a su posición inicial. |
+| **`Errante`** | Elige al azar una celda vecina transitable. | Aplica el daño configurado en `danioBasico` (30 por defecto), respetando el escudo, y vuelve a su posición inicial. |
+| **`Cazador`** | Avanza 1 celda por el camino de menor costo de energía hacia el héroe usando Dijkstra (`GrafoDelPlano`). | Aplica el daño configurado en `danioBasico` (30 por defecto), respetando el escudo, y vuelve a su posición inicial. |
+| **`Fantasma`** | Se mueve cada 2 turnos (`moverEsteTurno`), pero puede atravesar paredes dentro de los límites del plano. | Aplica el daño configurado en `danioBasico` (30 por defecto), respetando el escudo, y vuelve a su posición inicial. |
 | **`Congelador`** | Se mueve al azar por celdas vecinas transitables. | Inmoviliza al héroe durante la cantidad de pasos configurada en `duracionCongelador`, agenda el vencimiento del efecto y vuelve a su posición inicial. No quita energía. |
 | **`Dormilon`** | Al detectar al héroe a distancia Manhattan menor o igual a 3, agenda su despertar para el paso siguiente. Una vez despierto, persigue con Dijkstra. | Aplica el daño configurado (30 por defecto), respetando el escudo, y vuelve a su posición inicial. Conserva su estado despierto. |
+
+Cada monstruo expone un identificador explícito mediante `getTipo()`. Los catálogos y la persistencia usan ese identificador, sin depender de `getClass().getSimpleName()`. La vista consulta `estaDormido()` para representar el estado de sueño sin interpretar el texto utilizado para persistirlo.
 
 ### 2.3. Jerarquía Polimórfica de Cofres (10 Tipos) y Objetos
 
@@ -257,7 +287,10 @@ classDiagram
 
 | Tipo de Cofre | Categoría | Efecto al Abrirse / Usarse |
 | :--- | :--- | :--- |
+| **`CofreDePuntos`** | Puntaje | No aplica un efecto adicional. Su apertura incrementa el contador de cofres abiertos, que aporta 100 puntos por cofre al puntaje final. |
 | **`CofreDePocion`** | Objeto / Curación | Guarda `pocion_energia` en el inventario. Al usarla, recupera la energía configurada en `energiaPocion`. |
+| **`CofreDeDaga`** | Objeto / Monstruos | Guarda `daga` en el inventario. Al usarla, elimina permanentemente un monstruo ortogonalmente adyacente al héroe; si hay varios, elige uno al azar. Si no hay ninguno, no consume el objeto ni el turno. |
+| **`CofreDeEscudo`** | Objeto / Temporal / Protección | Guarda `escudo` en el inventario. Al usarlo, evita el daño de monstruos durante `duracionEscudo` (10 pasos por defecto), incluyendo el turno de uso. Los usos sucesivos acumulan duración. |
 | **`CofreZapatosDeAgua`** | Objeto / Temporal / Terreno | Guarda `zapatos_agua` en el inventario. Al usarlos, el agua cuesta como piso durante la duración configurada en `duracionZapatosAgua` (20 pasos por defecto), con vencimiento programado en la agenda. |
 | **`CofreDeBrujula`** | Objeto / Orientación | Guarda `brujula` en el inventario. Al usarla, indica la orientación relativa de la salida si está en el plano actual; de lo contrario, informa que está en otro plano. No indica conexiones ni calcula un camino. |
 | **`CofreDeSueno`** | Objeto / Temporal / Monstruos | Guarda `sueno` en el inventario. Al usarlo, impide actuar a todos los monstruos del plano actual durante la duración configurada en `duracionSueno` y agenda el fin del efecto. |
@@ -293,7 +326,7 @@ classDiagram
 - **Costo de calcular el camino mínimo:** Usando Dijkstra con `PriorityQueue` (Min-Heap) y `HashMap`, la complejidad es $O((|V| + |E|) \log |V|)$. Como $|E| \le 4|V|$, queda en **$O(|V| \log |V|)$**.
 
 ### 5) El generador usa su pila y no la recursión de Java. ¿Qué profundidad alcanza la recursión en un plano de $25 \times 40$, y qué pasaría con la pila de la JVM? ¿Por qué el laberinto resultante es conexo, y por qué hay que abrir paredes después para que tenga bifurcaciones?
-- **Profundidad y pila de la JVM:** En un plano de $25 \times 40$ ($1000$ celdas), como hasta el $60\%$ pueden ser piso y el backtracking avanza abriendo de a 2 celdas, una rama larga puede alcanzar **entre 250 y 500 niveles de profundidad**. Si usáramos la recursión de Java, cada llamada ocuparía un *stack frame* en la pila de llamadas de la JVM y en tableros grandes podría tirar un `StackOverflowError`. Usando una `Pila` propia en memoria dinámica (*Heap*), no tenemos ese límite.
+- **Profundidad y pila de la JVM:** En un plano de $25 \times 40$ ($1000$ celdas), como hasta el $60\%$ pueden ser piso y el backtracking avanza abriendo de a 2 celdas, una rama larga puede alcanzar **entre 250 y 500 niveles de profundidad**. Si usáramos la recursión de Java, cada llamada ocuparía un *stack frame* en la pila de llamadas de la JVM y en tableros grandes podría tirar un `StackOverflowError`. Usando una pila explícita (`ArrayDeque`) en memoria dinámica (*Heap*), no dependemos de la profundidad de la pila de llamadas de la JVM.
 - **¿Por qué sale conexo?** Porque arrancamos desde una sola celda inicial `(1, 1)` y cada celda nueva que abrimos se une directo con la que está en el tope de la pila. Eso arma un árbol generador donde todas las celdas abiertas están conectadas entre sí (cumple R5).
 - **¿Por qué hay que abrir paredes después?** Porque el backtracking puro arma un árbol sin ciclos (casi todo son pasillos simples de 2 vecinos y callejones sin salida), por lo que no llega al $10\%$ de bifurcaciones que pide R6. Al romper algunas paredes internas entre dos pisos ya creados, cerramos ciclos y creamos caminos alternativos (celdas con 3 o 4 vecinos).
 
@@ -342,6 +375,18 @@ Al iniciar, el juego lee el archivo `app/configuracion.json`:
   "energiaInicial": 100,
   "costos": { "piso": 1, "agua": 3, "lava": 8 },
   "semilla": null,
+  "entidades": {
+    "danioBasico": 30,
+    "danioTrampaEnergia": 25,
+    "duracionCongelador": 3,
+    "duracionPuente": 15,
+    "duracionLava": 10,
+    "duracionZapatosAgua": 20,
+    "duracionEscudo": 10,
+    "duracionSueno": 7,
+    "energiaPocion": 100,
+    "energiaEspera": 3
+  },
   "dificultades": {
     "FACIL":   { "tableros": 1, "pisos": 1, "filas": 25, "columnas": 40, "cofres": 12, "monstruos": 4  },
     "MEDIO":   { "tableros": 1, "pisos": 3, "filas": 15, "columnas": 20, "cofres": 6,  "monstruos": 6  },
@@ -349,6 +394,8 @@ Al iniciar, el juego lee el archivo `app/configuracion.json`:
   }
 }
 ```
+El bloque `entidades` configura el daño de monstruos y trampas, las duraciones de los efectos en pasos y la energía recuperada al usar una poción o esperar. `energiaEspera` admite cero para desactivar la recuperación por espera.
+
 - Si `"semilla"` es `null`, cada partida genera un laberinto aleatorio distinto. Si se coloca un número entero (ej. `42`), la partida será 100% reproducible.
 
 ### 4.3. Controles de Juego y Salida BMP
@@ -358,11 +405,13 @@ Durante la partida se ingresan los comandos por consola:
 - `a`: Moverse hacia **Izquierda**
 - `d`: Moverse hacia **Derecha**
 - `u`: **Usar** un objeto del inventario
-- `e`: **Esperar** (pasa el turno sin moverse ni gastar energía de terreno)
+- `e`: **Esperar** (consume un turno sin moverse ni pagar costo de terreno; recupera energía si el héroe no está inmovilizado).
 - `g`: **Guardar** la partida actual en JSON
 - `q`: **Salir** de la partida
 
-Tras cada paso válido, se exporta automáticamente la imagen del turno en `salida/paso-0001.bmp`, `salida/paso-0002.bmp`, etc., con el siguiente código de colores:
+**Recuperación al esperar — extensión del equipo:** para compensar el gasto de energía al recorrer los tableros, agregamos una recuperación configurable de 3 puntos por espera, sin límite máximo. No es una regla exigida por la consigna. Al esperar, primero se ejecutan los eventos vencidos; si el héroe ya no está inmovilizado, recupera energía y después actúan los monstruos. Por eso, esperar no evita ataques y puede terminar en derrota. Si el congelamiento vence al comenzar ese paso, ya puede recuperar energía. Esta regla también permite acumular energía indefinidamente cuando no se recibe daño, aumentando el puntaje final.
+
+Se exporta una imagen del estado inicial o cargado y otra después de cada paso válido, incluidos los movimientos, las esperas y el uso de objetos. Los intentos inválidos no generan un paso nuevo. Los archivos se guardan en la carpeta `salida/` del directorio de ejecución, con nombres como `paso-0000.bmp`, `paso-0001.bmp`, etc. Las imágenes usan el siguiente código de colores:
 - **Gris oscuro:** Pared (`#`)
 - **Gris claro:** Piso (`.`)
 - **Azul:** Agua (`~`)
@@ -400,7 +449,7 @@ El juego tiene música de fondo y efectos de sonido, tanto en la consola como en
 ### 5.1. Organización de Paquetes
 - `estructuras/`: TDAs genéricos. El juego usa solo los que la API de Java no tiene (`ArbolAVL<T>`, `GrafoConPesos<T>`); el resto de las estructuras se toman de `java.util`. Las propias `Lista<T>`, `Pila<T>`, `Cola<T>`, `ColaDePrioridad<T>` y `TablaHash<K,V>` se conservan con sus tests, pero el juego no las usa.
 - `generador/`: Interfaz `GeneradorDeLaberinto`, implementación autocontenida `GeneradorJavaEdition` (backtracking con pila a distancia 2, apertura de bifurcaciones y decoración BFS) y `ValidadorDePlanos` (verificación de las reglas R1 a R11).
-- `modelo/`: Clases centrales de la lógica del juego (`Mazmorra`, `Mundo`, `Plano`, `Heroe`, `Agenda`, `ColocadorDeConexiones`, `GrafoDelPlano`, `Ranking` y records de dominio).
+- `modelo/`: Clases centrales de la lógica del juego (`Mazmorra`, `MotorDeJuego`, `Mundo`, `Tablero<T>`, `Plano`, `EfectosPlano`, `Heroe`, `Agenda`, `ColocadorDeConexiones`, `RepartidorDeEntidades`, `GrafoDelPlano`, `Ranking`, `ParametrosEntidades` y records de dominio).
 - `entidades/`:
   - `monstruos/`: `Monstruo` y sus 5 subclases (`Errante`, `Cazador`, `Fantasma`, `Congelador`, `Dormilon`).
   - `cofres/`: `Cofre`, `CofreDeObjeto` y las 10 subclases de cofres.
@@ -414,12 +463,9 @@ El juego tiene música de fondo y efectos de sonido, tanto en la consola como en
 - `app/sonidos/`: archivos `.mp3` de los efectos y la música.
 
 ### 5.2. Cómo extender el juego con un nuevo Monstruo o Cofre
-1. **Crear la subclase:**
-   - Para un monstruo: extender `Monstruo` en `entidades/monstruos/` e implementar `decidirMovimiento(Plano, Posicion)` y `alcanzarAlHeroe(Heroe, Agenda)`.
-   - Para un cofre: extender `Cofre` (o `CofreDeObjeto`) en `entidades/cofres/` e implementar `aplicarEfecto(Plano, Heroe, Agenda)`.
-2. **Registrar su fábrica en `CatalogosEntidades`:**
-   - Agregar una línea `catalogo.registrar("NombreTipo", NuevoTipo::new);` en `CatalogosEntidades.monstruos(...)` o `CatalogosEntidades.cofres(...)`.
-3. **Crear su test unitario** en `app/src/test/java/entidades/`.
+1. **Crear la subclase:** para un monstruo, extender `Monstruo` o reutilizar una subclase existente e implementar los comportamientos que cambian. Para un cofre con efecto propio, extender `Cofre` e implementar `aplicarEfecto(Heroe, Plano, Agenda)`; si entrega un objeto, extender `CofreDeObjeto` y proporcionar el identificador del objeto.
+2. **Definir el identificador y registrar la fábrica:** implementar `getTipo()` con un identificador explícito y estable. Registrar una fábrica con ese mismo identificador en `CatalogosEntidades.monstruos(...)` o `CatalogosEntidades.cofres(...)`, pasando los parámetros que necesite el constructor. Se puede usar una referencia a constructor si coincide con la firma de la fábrica, o una expresión lambda si necesita argumentos adicionales. La persistencia reconstruye la entidad a partir de ese registro.
+3. **Crear su test unitario** en `app/src/test/java/entidades/`, cubriendo su comportamiento y los casos inválidos correspondientes.
 
 4. **Ponerle imagen a un tipo nuevo:** copiar un PNG a `app/sprites/` con el nombre exacto de la clase (`NombreDeLaClase.png`). No hay que tocar código: `VistaGrafica` busca ese archivo y, si no lo encuentra, dibuja un círculo de color.
 
@@ -438,6 +484,38 @@ El juego tiene música de fondo y efectos de sonido, tanto en la consola como en
   4. Agregar la regla que lo dispara en `DetectorDeSonidos` y un test en `DetectorDeSonidosTest`.
 - **Tests:** `DetectorDeSonidosTest` juega partidas chicas con el modelo real y un `SonidoDePrueba` que anota qué se pidió, así se prueba sin parlantes. `SonidoDelJuegoTest` verifica que el sonido nunca rompa el juego (carpeta inexistente, archivos faltantes, sin audio).
 
+### 5.4. Turnos, uso de objetos y duración de efectos
+
+`Mazmorra` mantiene el estado de la partida y delega la ejecución de las reglas en `MotorDeJuego`. Antes de consumir un turno se valida la acción: intentar entrar a una pared, usar un objeto que no está en el inventario o usar una daga sin objetivos no avanza el paso ni modifica la partida.
+
+Al comenzar una acción válida, se avanza la agenda y se ejecutan los eventos vencidos. Después se resuelve la acción del héroe y, si la partida continúa, actúan los monstruos del plano actual. Usar una poción también consume un turno: los monstruos pueden moverse, atacar y volver a su posición inicial durante esa acción, sin que se creen nuevos monstruos.
+
+`Objeto.puedeUsarse` consulta la disponibilidad sin aplicar efectos. Una vez autorizado el uso, se ejecutan los eventos pendientes, se aplica el objeto y se descuenta una unidad del inventario.
+
+Los efectos de zapatos de agua, escudo y sueño incluyen el turno de uso dentro de su duración. Sus usos sucesivos acumulan duración; los eventos de finalización consultan el vencimiento vigente para no cancelar una extensión posterior.
+
+### 5.5. Reparto de entidades y conexiones del mundo
+
+Las cantidades de cofres y monstruos de cada dificultad son totales de la partida, no cantidades por plano. `RepartidorDeEntidades` divide cada total entre la cantidad de planos y distribuye los sobrantes al azar, de modo que las cantidades por plano difieran como máximo en uno. El reparto utiliza una semilla derivada de la configuración para poder reproducirlo.
+
+| Dificultad | Planos | Cofres totales | Monstruos totales |
+|---|---|---|---|
+| Fácil | 1 | 12 | 4 |
+| Medio | 3 | 6 | 6 |
+| Difícil | 9 | 3 | 10 |
+
+Cada entidad se elige independientemente del catálogo correspondiente. Por eso pueden repetirse tipos de monstruos o cofres: el reparto equilibra cantidades entre planos, pero no impone una cantidad por tipo.
+
+`ColocadorDeConexiones` une los pisos consecutivos de cada tablero mediante escaleras. En Difícil, además, coloca pasillos bidireccionales entre los tableros 1–2, 2–3 y 3–1, todos en el piso 1, cerrando un ciclo. El mundo tiene seis escaleras y tres pasillos; al finalizar se verifica que la salida sea alcanzable desde la entrada.
+
+### 5.6. Guardado y restauración de partidas
+
+La persistencia conserva el estado de la partida (`EN_CURSO`, `GANADA` o `PERDIDA`), el mundo, el héroe, la agenda, los costos y los parámetros de entidades. Crear un héroe nuevo exige energía positiva, pero `Heroe.restaurar` admite energía cero para reconstruir partidas terminadas. El resultado se restaura desde el estado guardado: llegar a la salida con energía cero puede ser una victoria.
+
+Una partida terminada puede cargarse para visualizarla, pero no permite mover, esperar ni usar objetos. Cargarla no vuelve a solicitar su registro en el ranking.
+
+`energiaEspera` forma parte de los parámetros persistidos. Los archivos anteriores que no incluyen ese campo se cargan con valor cero, por lo que no recuperan energía al esperar.
+
 ---
 
 ## 6. Participación Individual por Integrante
@@ -446,8 +524,8 @@ El juego tiene música de fondo y efectos de sonido, tanto en la consola como en
 - **Clases y tests a cargo:** `GeneradorDeLaberinto`, `GeneradorJavaEdition`, `ValidadorDePlanos`, `GrafoDelPlano`, `GeneradorJavaEditionTest`, `ValidadorDePlanosTest`, `GrafoDelPlanoTest`.
 - **Explicación personal:**
   - **`GeneradorJavaEdition`:** Armé el generador usando backtracking con pila a distancia 2 para crear los pasillos conectados, después un paso que abre paredes internas para llegar al mínimo de piso y bifurcaciones, y por último la decoración de `E`, `S` (con BFS en la celda más lejana), monstruos, cofres y agua/lava. También lo dejé en un solo archivo sin imports propios para el intercambio.
-  - **`ValidadorDePlanos`:** Implementé los chequeos de las 11 reglas (R1 a R11) sobre el JSON del plano usando recorridos de la grilla y un BFS con `Cola` para validar que sea conexo (R5) y que la salida esté en la celda más lejana (R9).
-  - **`GrafoDelPlano`:** Armé el grafo del plano por composición sobre `GrafoConPesos<Posicion>`, cargando las celdas transitables y los costos de entrar a cada vecino (`PISO`, `AGUA`, `LAVA`). Implementé `caminoMinimo` y `costoCaminoMinimo` con Dijkstra (`ColaDePrioridad` y `TablaHash`) y `caminoMasCortoEnPasos` con BFS.
+  - **`ValidadorDePlanos`:** Implementé los chequeos de las 11 reglas (R1 a R11) sobre el JSON del plano usando recorridos de la grilla y un BFS con `ArrayDeque` usado como cola para validar que sea conexo (R5) y que la salida esté en la celda más lejana (R9).
+  - **`GrafoDelPlano`:** Armé el grafo del plano por composición sobre `GrafoConPesos<Posicion>`, cargando las celdas transitables y los costos de entrar a cada vecino (`PISO`, `AGUA`, `LAVA`). Implementé `caminoMinimo` y `costoCaminoMinimo` con Dijkstra (`PriorityQueue` y `HashMap`) y `caminoMasCortoEnPasos` con BFS.
   - **Tests:** Hice los tests de determinismo y 20 semillas por dificultad del generador, los 11 planos inválidos (uno por regla) del validador, y los tests de Dijkstra y BFS del grafo.
 
 ### 6.2. Sabrina Araceli Sarmiento — Modelo Base, Reglas del Juego, Agenda y Conexiones
@@ -455,7 +533,7 @@ El juego tiene música de fondo y efectos de sonido, tanto en la consola como en
 - **Explicación personal:**
 - **Records del modelo y `Heroe`:** Implementé los records inmutables (`Posicion`, `Ubicacion`, `Conexion`, `EventoProgramado`, `Costo`) para usarlos por valor en estructuras hash, y la clase `Heroe` que administra energía, ubicación, inventario, efectos activos y cofres abiertos sin acoplarse a la vista ni a archivos.
 - **`Plano`, `Mundo` y `ColocadorDeConexiones`:** Armé `Plano` con grilla de terrenos, celdas visitadas en tabla hash y entidades; `Mundo` con matriz de acceso $O(1)$ por tablero y piso y verificación de alcanzabilidad mediante BFS sobre el grafo de planos; y `ColocadorDeConexiones` con `Random` determinista para unir pisos y tableros abriendo paredes interiores si hace falta, sin aislar zonas.
-- **`Agenda` y `Mazmorra`:** Implementé `Agenda` como una cola de prioridad ordenada por paso de vencimiento y orden de llegada, y `Mazmorra` como motor de reglas que coordina cada paso (eventos vencidos, movimiento o espera del héroe, apertura de cofres, uso de conexiones sin rebote y turno de los monstruos).
+- **`Agenda` y `Mazmorra`:** Implementé `Agenda` como una cola de prioridad ordenada por paso de vencimiento y orden de llegada, y `Mazmorra` como estado y punto de acceso a la partida, que delega en `MotorDeJuego` la ejecución de cada paso (eventos vencidos, movimiento o espera del héroe, apertura de cofres, uso de conexiones sin rebote y turno de los monstruos).
 - **`Puntaje`, `Ranking` y Tests:** Desarrollé el cálculo de puntaje según la regla 9 y el historial ordenado en `Ranking`, junto con los tests unitarios de todas estas clases (movimientos, costos de terreno, conexiones entre planos, ejecución de eventos y condiciones de victoria y derrota).
 
 ### 6.3. Franco — Estructuras de Datos Genéricas y Sonido
@@ -470,6 +548,12 @@ El juego tiene música de fondo y efectos de sonido, tanto en la consola como en
 ### 6.4. Sofía Toledo — Monstruos, Cofres, Objetos y Catálogo Polimórfico
 - **Clases y tests a cargo:** `Monstruo` (y sus 5 subclases), `Cofre` y `CofreDeObjeto` (y sus 10 subclases), `Objeto` (y sus implementaciones), `Catalogo<T>`, `CatalogosEntidades` y sus tests unitarios.
 - **Explicación personal:**
+  - **Monstruos:** Implementé los cinco tipos a partir del método plantilla `Monstruo.actuar`, que concentra las verificaciones y delega el movimiento y el efecto al alcanzar al héroe. Reutilicé el movimiento de `Errante` en `Congelador` y la persecución de `Cazador` en `Dormilon`. El Dormilón programa su despertar para el paso siguiente y conserva su estado despierto después de atacar.
+  - **Cofres:** Organicé la apertura común en `Cofre.abrir`, dejando el efecto particular en cada subclase. Incorporé `CofreDeObjeto` para evitar repetir la entrega de objetos al inventario. Todos los cofres, incluidas las trampas, cuentan como una apertura para el puntaje y se retiran del plano.
+  - **Objetos y efectos:** Separé la obtención de un objeto de su uso y la consulta de disponibilidad de la aplicación del efecto. La daga elimina un único monstruo ortogonalmente adyacente, elegido al azar si hay varios; si no hay objetivos, no consume objeto ni turno. Revisé el orden entre eventos y uso de objetos, el cómputo del turno de uso y la acumulación de las duraciones de zapatos, escudo y sueño.
+  - **Catálogos y persistencia:** Utilicé catálogos de fábricas e identificadores explícitos mediante `getTipo()` para crear y reconstruir entidades sin depender de sus nombres de clase. La vista consulta `estaDormido()` sin interpretar el estado serializado del monstruo.
+  - **Integración:** Participé en las correcciones del reparto de entidades entre planos, el cierre del ciclo de tableros en Difícil, la restauración de héroes con energía cero y la generación de BMP después de usar objetos. También incorporé la recuperación configurable al esperar, sin recuperación mientras el héroe permanece inmovilizado, como extensión acordada por el equipo.
+  - **Pruebas:** Trabajé con pruebas de comportamientos de monstruos, apertura de cofres, uso válido e inválido de objetos, vencimiento de efectos e integración con el motor y la persistencia.
 
 ### 6.5. Sofía Rial — Persistencia en JSON y Vista BMP
 - **Clases y tests a cargo:** `LectorConfiguracion`, `PersistenciaRanking`, records `...Guardado`, conversores de persistencia, `Vista`, `VistaBmp`,`VistaGrafica`, sprites y sus tests unitarios.

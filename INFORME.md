@@ -310,6 +310,8 @@ El BMP guarda cada píxel sin comprimir, de forma similar a como WAV guarda cada
 
 
 ### 7) El generador de otro grupo corrió en su juego. ¿Pasó el validador a la primera? Si no, ¿qué regla falló y por qué la interfaz no la pudo impedir?
+- **JSONs de ejemplo:** Los tres archivos de ejemplo (`FACIL`, `MEDIO` y `DIFICIL`) pasaron nuestro `ValidadorDePlanos` a la primera sin errores.
+- **Al correrlo en el juego:** A la primera falló cuando la configuración tenía `"semilla": null`, porque el generador del otro grupo esperaba siempre una semilla numérica. Configurando una semilla numérica, corrió y pasó el validador sin errores en las tres dificultades.
 
 
 ### 8) Si hicieron la ventana gráfica: ¿qué tuvieron que cambiar en el modelo? Si la respuesta no es nada, ¿qué estaba mal acoplado?

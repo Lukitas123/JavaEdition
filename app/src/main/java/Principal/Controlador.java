@@ -127,6 +127,9 @@ public class Controlador {
             return true;
         } catch (RuntimeException e) {
             mensaje = "No se pudo cargar la partida: " + e.getMessage();
+            if (partida.estaTerminada()) {
+                mensaje += " Partida finalizada. " + resultado();
+            }
             return false;
         }
     }
@@ -187,6 +190,10 @@ public class Controlador {
     public String usar(String nombre) {
         if (partida == null) {
             mensaje = "Primero empezá una partida.";
+            return mensaje;
+        }
+        if (partida.estaTerminada()) {
+            mensaje = "La partida ya termino. " + resultado();
             return mensaje;
         }
         String id = idDe(nombre);

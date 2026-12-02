@@ -246,9 +246,10 @@ public class MainV4 {
 
     // Loop
 
-    private static void jugar(Mazmorra partida, Costo costos, Vista vista,
-                              VistaBmp registradorBmp, boolean consola,
+    private static void jugar(Mazmorra partida, Costo costos, Vista vista, VistaBmp registradorBmp, boolean consola,
                               Scanner teclado, String rutaRanking, String rutaPartida) {
+
+        boolean terminadaAlEntrar = partida.estaTerminada();
         mostrar(partida, vista, registradorBmp, consola);
         while (!partida.estaTerminada()) {
             dibujar(partida);
@@ -336,8 +337,9 @@ public class MainV4 {
                 + puntaje.energiaRestante() + " x2 - pasos " + puntaje.pasos() + ")");
         System.out.println(partida.getEstado() == EstadoPartida.GANADA
                 ? "GANASTE!" : "PERDISTE: te quedaste sin energia.");
-        registrarEnRanking(partida, puntaje, rutaRanking, teclado);
-    }
+        if (!terminadaAlEntrar) {
+            registrarEnRanking(partida, puntaje, rutaRanking, teclado);
+        }    }
 
     private static String leerComando(Vista vista, boolean consola, Scanner teclado) {
         if (!consola) {

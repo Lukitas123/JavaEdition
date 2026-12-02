@@ -313,8 +313,9 @@ public class VistaSprites implements Vista {
     private String spriteMonstruo(Monstruo monstruo, int numeroPaso) {
         String tipo = monstruo.getTipo();
         if ("Dormilon".equals(tipo)) {
-            return "DESPIERTO".equals(monstruo.exportarEstado())
-                    ? "monstruo/dormilon_despierto.png" : "monstruo/dormilon_dormido.png";
+            return monstruo.estaDormido()
+                    ? "monstruo/dormilon_dormido.png"
+                    : "monstruo/dormilon_despierto.png";
         }
         if ("Fantasma".equals(tipo)) {
             return Math.floorMod(numeroPaso + monstruo.getPosicion().fila(), 2) == 0

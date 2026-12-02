@@ -28,7 +28,7 @@ public class ConversorHeroe {
     }
     /**Crea un heroe a partir de un HeroeGuardado*/
     public static Heroe aHeroe(HeroeGuardado guardado){
-        Heroe heroe = new Heroe(guardado.energia(), guardado.ubicacion());
+        Heroe heroe = Heroe.restaurar(guardado.energia(), guardado.ubicacion());
 
         for (Map.Entry<String, Integer> item : guardado.inventario().entrySet()) {
             for (int i = 0; i < item.getValue(); i++) {

@@ -154,4 +154,65 @@ public class PersistenciaPartidaTest {
         assertEquals(new Posicion(1, 2), restaurado.getPosicion());
 
     }
+    @Test
+    void conservaVictoriaYDerrotaConEnergiaCero(@TempDir Path carpeta) {
+        for (EstadoPartida resultado : new EstadoPartida[]{
+                EstadoPartida.GANADA, EstadoPartida.PERDIDA}) {
+
+            Plano plano = new Plano(
+                    new Terreno[][]{
+                            {Terreno.PISO, Terreno.PISO, Terreno.PISO}
+                    },
+                    new Posicion(1, 1),
+                    new Posicion(1, 3));
+
+            Mundo mundo = new Mundo(1, 1);
+            mundo.agregarPlano(1, 1, plano);
+
+            Posicion posicion = resultado == EstadoPartida.GANADA
+                    ? new Posicion(1, 2)
+                    : new Posicion(1, 1);
+
+            Heroe heroe = new Heroe(
+                    1, new Ubicacion(1, 1, posicion));
+            heroe.agregarObjeto("daga");
+
+            Mazmorra original = new Mazmorra(
+                    Dificultad.FACIL,
+                    mundo,
+                    heroe,
+                    new Agenda(),
+                    new Costo(1, 3, 8),
+                    ParametrosDePrueba.ENTIDADES,
+                    EstadoPartida.EN_CURSO);
+
+            assertTrue(original.moverHeroe(Direccion.DERECHA));
+            assertEquals(resultado, original.getEstado());
+            assertEquals(0, original.getHeroe().getEnergia());
+
+            String ruta = carpeta.resolve(
+                    resultado.name() + ".json").toString();
+
+            PersistenciaMazmorra.guardar(
+                    ConversorMazmorra.aGuardada(original), ruta);
+
+            Mazmorra restaurada = ConversorMazmorra.aMazmorra(
+                    PersistenciaMazmorra.cargar(ruta),
+                    new Random(1));
+
+            assertEquals(resultado, restaurada.getEstado());
+            assertTrue(restaurada.estaTerminada());
+            assertEquals(0, restaurada.getHeroe().getEnergia());
+            assertEquals(
+                    original.getHeroe().getUbicacion(),
+                    restaurada.getHeroe().getUbicacion());
+
+            assertThrows(IllegalStateException.class,
+                    () -> restaurada.moverHeroe(Direccion.IZQUIERDA));
+            assertThrows(IllegalStateException.class,
+                    restaurada::esperar);
+            assertThrows(IllegalStateException.class,
+                    () -> restaurada.usarObjeto("daga"));
+        }
+    }
 }

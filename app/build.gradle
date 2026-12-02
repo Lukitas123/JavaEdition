@@ -14,11 +14,11 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     
     // JSON: Gson o Jackson estan permitidos por enunciado
-    implementation 'com.google.code.gson:gson:2.10.1' 
+    implementation 'com.google.code.gson:gson:2.10.1'
 }
 
 application {
-    mainClass = 'App'
+    mainClass = 'Principal.MainV4'
 }
 
 test {

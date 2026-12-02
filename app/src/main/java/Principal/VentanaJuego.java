@@ -176,6 +176,16 @@ public class VentanaJuego {
                 if (ok) {
                     tablero.setMundo(controlador.getPartida().getMundo());
                     ultimoPaso = -1;
+
+                    rankingRegistrado = controlador.estaTerminada();
+
+                    if (controlador.estaTerminada()) {
+                        JOptionPane.showMessageDialog(
+                                frame,
+                                controlador.getMensaje(),
+                                "Partida finalizada",
+                                JOptionPane.INFORMATION_MESSAGE);
+                    }
                 }
                 return ok;
             }

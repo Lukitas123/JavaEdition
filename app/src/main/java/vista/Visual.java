@@ -52,7 +52,7 @@ public class Visual extends JPanel implements Vista {
             return new Dimension(640, 480);
         }
         int celda = dibujante.getTamanoCelda();
-        return new Dimension(celda * plano.getColumnas(), celda * plano.getFilas() + 30);
+        return new Dimension(celda * plano.getColumnas(), celda * plano.getFilas());
     }
 
     @Override
@@ -63,7 +63,17 @@ public class Visual extends JPanel implements Vista {
         }
         Graphics2D g2 = (Graphics2D) g.create();
         try {
-            dibujante.pintarEn(g2, plano, heroe, numeroPaso, getWidth(), spriteHeroe);
+            int celdaAncho = getWidth() / plano.getColumnas();
+            int celdaAlto = getHeight() / plano.getFilas();
+            int celdaDinamica = Math.max(12, Math.min(celdaAncho, celdaAlto));
+
+            int anchoTotal = celdaDinamica * plano.getColumnas();
+            int altoTotal = celdaDinamica * plano.getFilas();
+            int offsetX = (getWidth() - anchoTotal) / 2;
+            int offsetY = (getHeight() - altoTotal) / 2;
+
+            g2.translate(offsetX, offsetY);
+            dibujante.pintarEnConCelda(g2, plano, heroe, numeroPaso, anchoTotal, spriteHeroe, celdaDinamica);
         } finally {
             g2.dispose();
         }

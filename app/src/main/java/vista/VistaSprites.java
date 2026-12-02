@@ -144,7 +144,16 @@ public class VistaSprites implements Vista {
         dibujarCofres(g, plano);
         dibujarMonstruos(g, plano, numeroPaso);
         dibujarHeroe(g, heroe.getUbicacion().posicion(), spriteHeroe);
-        dibujarBarraEnergia(g, heroe, plano, numeroPaso, ancho);
+        // dibujarBarraEnergia(g, heroe, plano, numeroPaso, ancho);
+    }
+
+    public void pintarEnConCelda(Graphics2D g, Plano plano, Heroe heroe, int numeroPaso,
+                                 int ancho, String spriteHeroe, int celda) {
+        VistaSprites temporal = new VistaSprites(this.mundo, this.carpetaSprites, celda);
+        temporal.ultimaPosicionHeroe = this.ultimaPosicionHeroe;
+        temporal.cofresConocidos.putAll(this.cofresConocidos);
+        temporal.cofresAbiertos.putAll(this.cofresAbiertos);
+        temporal.pintarEn(g, plano, heroe, numeroPaso, ancho, spriteHeroe);
     }
 
     // Dibujo
@@ -182,11 +191,32 @@ public class VistaSprites implements Vista {
                         g.setColor(Color.YELLOW);
                         g.fillRect(x + 2, y + 2, 12, 12);
                     }
-                } else if (ubicacionPlano != null && mundo != null
-                        && mundo.conexionEn(new Ubicacion(ubicacionPlano.tablero(),
-                        ubicacionPlano.piso(), posicion)) != null) {
-                    g.setColor(Color.CYAN);
-                    g.fillRect(x + 5, y + 5, 6, 6);
+                } else if (ubicacionPlano != null && mundo != null) {
+                    var conexion = mundo.conexionEn(new Ubicacion(ubicacionPlano.tablero(),
+                            ubicacionPlano.piso(), posicion));
+                    if (conexion != null) {
+                        boolean esEscalera = conexion.origen().tablero() == conexion.destino().tablero();
+                        if (esEscalera) {
+                            // ESCALERA: escalones blancos/amarillos bien visibles
+                            int margen = tamanoCelda / 5;
+                            int anchoEsc = tamanoCelda - 2 * margen;
+                            g.setColor(new Color(40, 25, 10, 200));
+                            g.fillRect(x + margen, y + margen, anchoEsc, anchoEsc);
+                            g.setColor(Color.WHITE);
+                            for (int i = 1; i <= 3; i++) {
+                                int yLinea = y + margen + (anchoEsc * i) / 4;
+                                g.drawLine(x + margen + 2, yLinea, x + margen + anchoEsc - 2, yLinea);
+                            }
+                        } else {
+                            // PASILLO: portal violeta/celeste brillante en el borde
+                            int margen = tamanoCelda / 5;
+                            int tam = tamanoCelda - 2 * margen;
+                            g.setColor(new Color(180, 0, 255));
+                            g.fillOval(x + margen, y + margen, tam, tam);
+                            g.setColor(Color.CYAN);
+                            g.drawOval(x + margen, y + margen, tam, tam);
+                        }
+                    }
                 }
             }
         }

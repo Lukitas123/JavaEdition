@@ -129,7 +129,9 @@ public class Controlador {
             partida = crearPartida(dificultad);
             costos = config.costos();
             sonido.iniciarMusica();
-            mensaje = "Partida nueva: " + dificultad + ". Usá las flechas o W/A/S/D.";
+            mensaje = "Partida nueva — Dificultad: " + dificultad
+                    + "\nObjetivo: llegá a la salida antes de quedarte sin energía."
+                    + "\nControles: Flechas o W/A/S/D para moverte.";
         } catch (RuntimeException e) {
             partida = null;
             mensaje = "No se pudo generar la mazmorra: " + e.getMessage();
@@ -162,22 +164,88 @@ public class Controlador {
             mensaje = "La partida ya terminó. " + resultado();
             return;
         }
+
         Heroe heroe = partida.getHeroe();
+        if (heroe.tieneEfecto(EfectoHeroe.INMOVILIZADO)) {
+            Integer fin = heroe.vencimientoDe(EfectoHeroe.INMOVILIZADO);
+            String hastaTexto = fin != null ? " (termina en el paso " + fin + ")" : "";
+            mensaje = "¡Estás congelado" + hastaTexto + "! No podés moverte este turno. Apretá E para pasar el turno.";
+            return;
+        }
+
+        Ubicacion ubicacionAntes = heroe.getUbicacion();
+        Posicion actual = ubicacionAntes.posicion();
+        Posicion destino = new Posicion(
+                actual.fila() + direccion.getDeltaFila(),
+                actual.columna() + direccion.getDeltaColumna());
+        Plano planoAntes = partida.planoActual();
+        Terreno terrenoDestino = planoAntes.estaDentro(destino) ? planoAntes.terrenoEn(destino) : Terreno.PARED;
+        Cofre cofreEnDestino = planoAntes.estaDentro(destino) ? planoAntes.cofreEn(destino) : null;
+
         int energiaAntes = heroe.getEnergia();
+        Map<String, Integer> inventarioAntes = heroe.getInventario();
+        int efectosAntes = heroe.getListaEfectos().size();
+
         detector.antes(partida);
         boolean movido = partida.moverHeroe(direccion);
         detector.despues(partida);
+
         if (!movido) {
-            mensaje = "No podes ir para ahí.";
+            mensaje = "No podés ir para ahí (hay una pared).";
             return;
         }
-        int costo = energiaAntes - heroe.getEnergia();
-        mensaje = costo > 0
-                ? "Te moviste. El terreno costó " + costo + " de energía."
-                : "Te moviste.";
-        if (partida.estaTerminada()) {
-            mensaje += " " + resultado();
+
+        StringBuilder detalle = new StringBuilder();
+        int costoTerreno = partida.costoDe(terrenoDestino);
+        switch (terrenoDestino) {
+            case LAVA -> detalle.append("Pisaste lava (-").append(costoTerreno).append(" de energía).");
+            case AGUA -> detalle.append("Cruzaste agua (-").append(costoTerreno).append(" de energía).");
+            default -> detalle.append("Te moviste (-").append(costoTerreno).append(" de energía).");
         }
+
+        int diferenciaTotal = energiaAntes - heroe.getEnergia();
+        int energiaExtraPerdida = diferenciaTotal - costoTerreno;
+
+        // Revisar si se obtuvo algún objeto nuevo del cofre
+        String objetoObtenido = null;
+        for (Map.Entry<String, Integer> entry : heroe.getInventario().entrySet()) {
+            int antes = inventarioAntes.getOrDefault(entry.getKey(), 0);
+            if (entry.getValue() > antes) {
+                objetoObtenido = entry.getKey();
+                break;
+            }
+        }
+
+        if (cofreEnDestino != null) {
+            if (objetoObtenido != null) {
+                detalle.append("\n¡Abriste un cofre (+100 puntos)! Obtuviste: ")
+                        .append(objetoObtenido)
+                        .append(". Pulsá U para usarlo cuando quieras.");
+            } else if (energiaExtraPerdida > 0) {
+                detalle.append("\n¡Cuidado, cofre trampa! (-").append(energiaExtraPerdida).append(" de energía).");
+            } else {
+                detalle.append("\n¡Abriste un cofre (+100 puntos)!");
+            }
+        } else if (energiaExtraPerdida > 0) {
+            detalle.append("\n¡Te pegaron! (-").append(energiaExtraPerdida).append(" de energía).");
+        }
+
+        if (heroe.getUbicacion().tablero() != ubicacionAntes.tablero()) {
+            detalle.append("\n¡Cruzaste un pasillo hacia el Tablero ").append(heroe.getUbicacion().tablero()).append("!");
+        } else if (heroe.getUbicacion().piso() != ubicacionAntes.piso()) {
+            detalle.append("\n¡Usaste una escalera hacia el Piso ").append(heroe.getUbicacion().piso()).append("!");
+        }
+
+        if (heroe.tieneEfecto(EfectoHeroe.INMOVILIZADO)) {
+            Integer fin = heroe.vencimientoDe(EfectoHeroe.INMOVILIZADO);
+            String hastaTexto = fin != null ? " (termina en el paso " + fin + ")" : "";
+            detalle.append("\n¡Te congelaron").append(hastaTexto).append("! Apretá E para pasar turno.");
+        }
+
+        if (partida.estaTerminada()) {
+            detalle.append("\n").append(resultado());
+        }
+        mensaje = detalle.toString();
     }
 
     public void esperar() {
@@ -189,13 +257,25 @@ public class Controlador {
             mensaje = "La partida ya terminó. " + resultado();
             return;
         }
+        boolean estabaCongelado = partida.getHeroe().tieneEfecto(EfectoHeroe.INMOVILIZADO);
+
         detector.antes(partida);
         partida.esperar();
         detector.despues(partida);
-        mensaje = "Esperaste un turno.";
-        if (partida.estaTerminada()) {
-            mensaje += " " + resultado();
+
+        StringBuilder detalle = new StringBuilder("Esperaste un turno.");
+        if (estabaCongelado && !partida.getHeroe().tieneEfecto(EfectoHeroe.INMOVILIZADO)) {
+            detalle.append("\n¡Ya se pasó el congelamiento! Podés volver a moverte.");
+        } else if (partida.getHeroe().tieneEfecto(EfectoHeroe.INMOVILIZADO)) {
+            Integer fin = partida.getHeroe().vencimientoDe(EfectoHeroe.INMOVILIZADO);
+            String hastaTexto = fin != null ? " (termina en el paso " + fin + ")" : "";
+            detalle.append("\nSeguís congelado").append(hastaTexto).append(". Apretá E para esperar otro turno.");
         }
+
+        if (partida.estaTerminada()) {
+            detalle.append("\n").append(resultado());
+        }
+        mensaje = detalle.toString();
     }
 
     public void guardar() {

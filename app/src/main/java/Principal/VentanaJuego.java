@@ -78,12 +78,14 @@ public class VentanaJuego {
 
         estado = new JTextArea(2, 34);
         estado.setEditable(false);
+        estado.setFocusable(false);
         estado.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 15));
         estado.setBorder(BorderFactory.createTitledBorder("Estado"));
         frame.add(estado, BorderLayout.NORTH);
 
         mensajes = new JTextArea(8, 34);
         mensajes.setEditable(false);
+        mensajes.setFocusable(false);
         mensajes.setLineWrap(true);
         mensajes.setWrapStyleWord(true);
         mensajes.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 18));
@@ -115,6 +117,46 @@ public class VentanaJuego {
 
         frame.add(panelDerecho, BorderLayout.EAST);
         enlazarTeclas();
+        java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager()
+                .addKeyEventDispatcher(e -> {
+                    if (e.getID() != java.awt.event.KeyEvent.KEY_PRESSED || !frame.isActive()) {
+                        return false;
+                    }
+                    switch (e.getKeyCode()) {
+                        case java.awt.event.KeyEvent.VK_UP, java.awt.event.KeyEvent.VK_W -> {
+                            controlador.mover(Direccion.ARRIBA);
+                            trasAccion();
+                            return true;
+                        }
+                        case java.awt.event.KeyEvent.VK_DOWN, java.awt.event.KeyEvent.VK_S -> {
+                            controlador.mover(Direccion.ABAJO);
+                            trasAccion();
+                            return true;
+                        }
+                        case java.awt.event.KeyEvent.VK_LEFT, java.awt.event.KeyEvent.VK_A -> {
+                            controlador.mover(Direccion.IZQUIERDA);
+                            trasAccion();
+                            return true;
+                        }
+                        case java.awt.event.KeyEvent.VK_RIGHT, java.awt.event.KeyEvent.VK_D -> {
+                            controlador.mover(Direccion.DERECHA);
+                            trasAccion();
+                            return true;
+                        }
+                        case java.awt.event.KeyEvent.VK_E -> {
+                            controlador.esperar();
+                            trasAccion();
+                            return true;
+                        }
+                        case java.awt.event.KeyEvent.VK_U -> {
+                            usarObjetoSeleccionado();
+                            return true;
+                        }
+                        default -> {
+                            return false;
+                        }
+                    }
+                });
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
@@ -128,12 +170,22 @@ public class VentanaJuego {
         refrescar();
     }
 
+    private void usarObjetoSeleccionado() {
+        Object elegido = objetos.getSelectedItem();
+        if (elegido == null && objetos.getItemCount() > 0) {
+            elegido = objetos.getItemAt(0);
+        }
+        controlador.usar(elegido == null ? "" : elegido.toString());
+        trasAccion();
+    }
+
     public void setVisible(boolean visible) {
         frame.setVisible(visible);
     }
 
     private JButton boton(String texto, Runnable accion) {
         JButton boton = new JButton(texto);
+        boton.setFocusable(false);
         boton.addActionListener(e -> {
             accion.run();
             trasAccion();
@@ -266,11 +318,14 @@ public class VentanaJuego {
     }
 
     private void actualizarObjetos(Heroe heroe) {
-        String seleccionado = (String) objetos.getSelectedItem();
+        Object seleccionado = objetos.getSelectedItem();
         List<String> ids = new ArrayList<>(heroe.getInventario().keySet());
+        java.util.Collections.sort(ids);
         objetos.setModel(new DefaultComboBoxModel<>(ids.toArray(new String[0])));
-        if (seleccionado != null && ids.contains(seleccionado)) {
-            objetos.setSelectedItem(seleccionado);
+        if (seleccionado != null && ids.contains(seleccionado.toString())) {
+            objetos.setSelectedItem(seleccionado.toString());
+        } else if (!ids.isEmpty()) {
+            objetos.setSelectedIndex(0);
         }
     }
 

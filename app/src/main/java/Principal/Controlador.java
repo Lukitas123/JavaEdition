@@ -16,6 +16,10 @@ import persistencia.LectorConfiguracion;
 import persistencia.MazmorraGuardada;
 import persistencia.PersistenciaMazmorra;
 import persistencia.PersistenciaRanking;
+import sonido.DetectorDeSonidos;
+import sonido.SinSonido;
+import sonido.Sonido;
+import sonido.SonidoDelJuego;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +35,8 @@ public class Controlador {
     static final String CONFIG_ALTERNATIVO = "Configuracion.json";
     static final String RANKING_POR_DEFECTO = "ranking.json";
     static final String PARTIDA_POR_DEFECTO = "partida.json";
+    /** Carpeta de los sonidos, al lado de configuracion.json. */
+    static final String SONIDOS_POR_DEFECTO = "sonidos";
     private static final int VERSION_GENERADOR = 1;
     private static final int INTENTOS_DE_GENERACION = 8;
 
@@ -49,6 +55,8 @@ public class Controlador {
     private final Catalogo<Monstruo> catalogoMonstruos;
     private final Catalogo<Cofre> catalogoCofres;
     private final CatalogoObjetos objetos;
+    private final Sonido sonido;
+    private final DetectorDeSonidos detector;
 
     private Mazmorra partida;
     private Costo costos;
@@ -64,6 +72,15 @@ public class Controlador {
                 CatalogosEntidades.monstruos(config.costos(), config.entidades(), azar);
         this.catalogoCofres = CatalogosEntidades.cofres(config.entidades());
         this.objetos = CatalogosEntidades.objetos(config.entidades(), azar);
+        // Sonido: con --sin-sonido se juega en silencio
+        this.sonido = List.of(args).contains("--sin-sonido") ? new SinSonido()
+                : SonidoDelJuego.crear(Path.of(rutaEn(rutaConfig, SONIDOS_POR_DEFECTO)));
+        this.detector = new DetectorDeSonidos(sonido);
+    }
+
+    /** Detiene la música y libera el audio. Se llama al cerrar la ventana. */
+    public void cerrarSonido() {
+        sonido.close();
     }
 
     // ---------- Estado ----------
@@ -111,6 +128,7 @@ public class Controlador {
         try {
             partida = crearPartida(dificultad);
             costos = config.costos();
+            sonido.iniciarMusica();
             mensaje = "Partida nueva: " + dificultad + ". Usá las flechas o W/A/S/D.";
         } catch (RuntimeException e) {
             partida = null;
@@ -123,6 +141,7 @@ public class Controlador {
             MazmorraGuardada datos = PersistenciaMazmorra.cargar(rutaPartida);
             partida = ConversorMazmorra.aMazmorra(datos, azar);
             costos = partida.getCosto();
+            sonido.iniciarMusica();
             mensaje = "Partida cargada en el paso " + partida.getAgenda().getPasoActual() + ".";
             return true;
         } catch (RuntimeException e) {
@@ -142,7 +161,10 @@ public class Controlador {
         }
         Heroe heroe = partida.getHeroe();
         int energiaAntes = heroe.getEnergia();
-        if (!partida.moverHeroe(direccion)) {
+        detector.antes(partida);
+        boolean movido = partida.moverHeroe(direccion);
+        detector.despues(partida);
+        if (!movido) {
             mensaje = "No podes ir para ahí.";
             return;
         }
@@ -164,7 +186,9 @@ public class Controlador {
             mensaje = "La partida ya terminó. " + resultado();
             return;
         }
+        detector.antes(partida);
         partida.esperar();
+        detector.despues(partida);
         mensaje = "Esperaste un turno.";
         if (partida.estaTerminada()) {
             mensaje += " " + resultado();
@@ -196,7 +220,9 @@ public class Controlador {
         }
         int entradasAntes = partida.getLog().cantidad();
         try {
+            detector.antes(partida);
             boolean usado = partida.usarObjeto(id);
+            detector.despues(partida);
             if (!usado) {
                 mensaje = "No se pudo usar '" + id + "'.";
                 return mensaje;

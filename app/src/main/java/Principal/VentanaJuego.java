@@ -116,6 +116,7 @@ public class VentanaJuego {
         frame.setLocationRelativeTo(null);
 
         if (!iniciar()) {
+            controlador.cerrarSonido();
             frame.dispose();
             return;
         }
@@ -261,6 +262,7 @@ public class VentanaJuego {
 
     private void salir() {
         controlador.guardar();
+        controlador.cerrarSonido();
         frame.dispose();
     }
 }

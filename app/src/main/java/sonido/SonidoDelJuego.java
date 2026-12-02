@@ -105,7 +105,7 @@ public final class SonidoDelJuego implements Sonido {
             Path archivo = carpeta.resolve(efecto + EXTENSION);
             try {
                 reproductor.cargarEfecto(efecto, archivo);
-            } catch (IllegalArgumentException e) {
+            } catch (IllegalArgumentException | IllegalStateException e) {
                 System.err.println("[Sonido] No se pudo cargar " + archivo + ": ese efecto queda en silencio.");
             }
         }
@@ -170,7 +170,7 @@ public final class SonidoDelJuego implements Sonido {
         try {
             reproductor.setVolumenDeMusica(VOLUMEN_DE_MUSICA);
             reproductor.reproducirMusica(archivo);
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             System.err.println("[Sonido] No se pudo reproducir " + archivo + ": el juego sigue sin música.");
         }
     }
